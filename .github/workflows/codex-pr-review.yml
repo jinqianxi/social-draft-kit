@@ -1,0 +1,51 @@
+name: Codex PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  codex-review:
+    # Run automatically for same-repo PRs when OPENAI_API_KEY is configured in repository secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check API key availability
+        id: check_key
+        env:
+          HAS_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
+        run: echo "enabled=${HAS_KEY}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout PR merge commit
+        if: steps.check_key.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          persist-credentials: false
+
+      - name: Fetch base and head refs
+        if: steps.check_key.outputs.enabled == 'true'
+        env:
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --no-tags origin "$PR_BASE_REF" "+refs/pull/$PR_NUMBER/head"
+
+      - name: Run Codex automated review
+        if: steps.check_key.outputs.enabled == 'true'
+        id: run_codex
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt: |
+            Review only the diff introduced by this pull request in social-draft-kit.
+            Focus on:
+            1. Path traversal / symlink / HTML whitelist regressions in wechat_draft.py, xhs_draft.py, and layout.py.
+            2. False positives or privacy leaks in risk_check.py (never echo raw contacts, URLs, or private filenames).
+            3. Cross-platform font rendering or Pillow compatibility issues.
+            4. Missing unit tests for new behavior.
+            Provide concise, actionable review notes.

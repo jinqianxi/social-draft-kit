@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$title</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f1e8;color:#1a2e1f;font:16px/1.6 system-ui,sans-serif}main{max-width:730px;margin:auto;padding:24px 16px 64px}header{display:flex;align-items:center;justify-content:space-between;gap:16px}h1{font:600 26px/1.5 serif;overflow-wrap:anywhere}button{font:inherit;flex-shrink:0;padding:8px 12px;background:#1a2e1f;color:white;border:0;border-radius:3px;cursor:pointer}.covers{display:grid;grid-template-columns:7fr 3fr;align-items:end;gap:12px;margin-bottom:24px}.covers img{display:block;width:100%}#article{background:white;padding:18px 0;overflow-wrap:anywhere}#status{font-size:14px} @media(max-width:500px){header{align-items:flex-start;flex-direction:column}h1{margin-bottom:0}}
+</style></head>
+<body><main><header><h1>$title</h1><button type="button" id="copy">复制公众号正文</button></header><p id="status" role="status"></p>
+<div class="covers"><img src="cover-wide.jpg" alt="横版封面"><img src="cover-square.jpg" alt="方形封面"></div>
+<div id="article">$article</div></main><script>
+document.getElementById('copy').addEventListener('click', () => {
+  const source = document.getElementById('article');
+  const range = document.createRange(); range.selectNodeContents(source);
+  const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+  const write = event => {
+    if (!event.clipboardData) return;
+    event.clipboardData.setData('text/html', source.innerHTML);
+    event.clipboardData.setData('text/plain', source.innerText);
+    event.preventDefault();
+  };
+  document.addEventListener('copy', write);
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch (_) {} finally { document.removeEventListener('copy', write); }
+  if (copied) selection.removeAllRanges();
+  document.getElementById('status').textContent = copied ? '正文已复制' : '正文已选中，请使用系统复制快捷键。';
+});
+</script></body></html>
