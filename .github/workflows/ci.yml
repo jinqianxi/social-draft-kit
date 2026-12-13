@@ -37,8 +37,10 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
-      - name: End-to-end CLI smoke test
+      - name: End-to-end CLI & MCP smoke test
         run: |
           social-draft build examples/sample-article.md --output /tmp/ci-drafts --slug smoke-demo
           social-draft check-wechat /tmp/ci-drafts/smoke-demo/wechat-draft-manifest.json
           social-draft check-xhs /tmp/ci-drafts/smoke-demo/xhs-draft-manifest.json
+          social-draft risk-check examples/sample-article.md --platform 小红书 --out /tmp/ci-drafts/risk.md
+          printf '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n' | social-draft-mcp | grep -q "build_draft_package"
