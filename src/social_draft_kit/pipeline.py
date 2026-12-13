@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from .content import parse_file, prepare_copy, short, source_files
+from .images import optimize_local_images
 from .layout import render_package
 from .risk_check import write_report
 from .themes import DEFAULT_THEME
@@ -45,6 +46,7 @@ def generate(
     *,
     theme: str = DEFAULT_THEME,
     rules_path: Path | None = None,
+    optimize_images: bool = True,
 ) -> Path:
     source = Path(source)
     output = Path(output)
@@ -86,6 +88,7 @@ def generate(
             wx_blocks.insert(0, ('quote', '原稿日期：' + meta['date']))
         display_title = short(title, 64)
         render_package(root, display_title, wx_blocks, cards, theme=theme)
+        optimized_assets = optimize_local_images(paths, root / 'wechat' / 'assets') if optimize_images else []
 
         first = next((s for kind, s in blocks if kind == 'paragraph' and len(s) > 15), blocks[0][1])
         wx = dict(
@@ -98,6 +101,7 @@ def generate(
             body_html='wechat/article.html',
             cover_wide='wechat/cover-wide.jpg',
             cover_square='wechat/cover-square.jpg',
+            assets=optimized_assets,
         )
         xhs = dict(
             action='save_draft',
@@ -163,6 +167,7 @@ def build_and_verify(
     *,
     theme: str = DEFAULT_THEME,
     rules_path: Path | None = None,
+    optimize_images: bool = True,
 ) -> tuple[Path, str, str]:
     target = generate(
         source,
@@ -173,6 +178,7 @@ def build_and_verify(
         xhs_account,
         theme=theme,
         rules_path=rules_path,
+        optimize_images=optimize_images,
     )
     wx_msg = check_wechat_manifest(target / 'wechat-draft-manifest.json')
     xhs_msg = check_xhs_manifest(target / 'xhs-draft-manifest.json')

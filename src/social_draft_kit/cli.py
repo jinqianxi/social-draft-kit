@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+import functools
+import http.server
 import re
 import sys
 from pathlib import Path
@@ -35,8 +37,16 @@ def build_parser() -> argparse.ArgumentParser:
         help=f'Visual & HTML theme (default: {DEFAULT_THEME}).',
     )
     p_build.add_argument('--rules', type=Path, help='Optional custom risk-check JSON rules file.')
+    p_build.add_argument('--no-optimize-images', action='store_true', help='Skip copying & EXIF-stripping referenced local images.')
     p_build.add_argument('--wechat-account', default='', help='Target WeChat Official Account name.')
     p_build.add_argument('--xhs-account', default='', help='Target Xiaohongshu account name.')
+
+    p_serve = sub.add_parser('serve', help='Build a draft package and serve the local WeChat preview page over HTTP.')
+    p_serve.add_argument('source', type=Path, help='Markdown/TXT file or directory.')
+    p_serve.add_argument('--theme', choices=sorted(THEMES), default=DEFAULT_THEME, help='Visual & HTML theme.')
+    p_serve.add_argument('--output', type=Path, default=Path('output'), help='Parent output directory.')
+    p_serve.add_argument('--slug', help='Output package directory name.')
+    p_serve.add_argument('--port', type=int, default=8765, help='Local preview HTTP port (default: 8765).')
 
     p_wx = sub.add_parser('check-wechat', help='Validate an existing WeChat draft manifest offline.')
     p_wx.add_argument('manifest', type=Path, help='Path to wechat-draft-manifest.json')
@@ -70,10 +80,30 @@ def main(argv: list[str] | None = None) -> int:
                 args.xhs_account,
                 theme=args.theme,
                 rules_path=args.rules,
+                optimize_images=not args.no_optimize_images,
             )
             print(f'Draft package ready: {target} (theme={args.theme})')
             print(wx_msg)
             print(xhs_msg)
+            return 0
+        if args.command == 'serve':
+            slug = args.slug or re.sub(r'[^\w-]+', '-', args.source.stem).strip('-')[:80] or 'draft'
+            target, wx_msg, xhs_msg = build_and_verify(
+                args.source,
+                args.output,
+                slug,
+                theme=args.theme,
+            )
+            print(f'Draft package ready: {target} (theme={args.theme})')
+            print(wx_msg)
+            print(xhs_msg)
+            handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(target))
+            with http.server.ThreadingHTTPServer(('127.0.0.1', args.port), handler) as httpd:
+                print(f'Preview server running at http://127.0.0.1:{args.port}/wechat/preview.html (Ctrl+C to stop)')
+                try:
+                    httpd.serve_forever()
+                except KeyboardInterrupt:
+                    print('\nPreview server stopped.')
             return 0
         if args.command == 'check-wechat':
             print(check_wechat_manifest(args.manifest))

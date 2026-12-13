@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "social-draft-kit"
-version = "0.3.0"
+version = "0.4.0"
 description = "Offline dual-platform draft packager, WeChat HTML sanitizer, visual card renderer, risk preflight CLI, and MCP server for WeChat Official Account and Xiaohongshu."
 readme = "README.md"
 license = { text = "MIT" }
