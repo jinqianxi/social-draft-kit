@@ -3,6 +3,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from social_draft_kit.cli import main as cli_main
 from social_draft_kit.risk_check import write_report
 
 
@@ -120,6 +121,18 @@ class RiskTests(unittest.TestCase):
         self.assertIn('主页简介', report)
         self.assertIn('平台最新准入', report)
         self.assertIn('未提供文字材料', self.report({}))
+
+    def test_cli_risk_check_subcommand(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            draft = root / 'note.md'
+            draft.write_text('# 测试\n\n欢迎加微信报名，全网最低价。\n', encoding='utf-8')
+            report_path = root / 'out' / 'report.md'
+            rc = cli_main(['risk-check', str(draft), '--platform', '小红书', '--out', str(report_path)])
+            self.assertEqual(rc, 0)
+            content = report_path.read_text(encoding='utf-8')
+            self.assertIn('站外引流', content)
+            self.assertIn('促销、排名或效果说法', content)
 
 
 if __name__ == '__main__':
