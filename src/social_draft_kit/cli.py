@@ -7,7 +7,9 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .content import parse_file, source_files
 from .pipeline import build_and_verify
+from .risk_check import write_report
 from .wechat_draft import check_wechat_manifest
 from .xhs_draft import check_xhs_manifest
 
@@ -33,6 +35,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_xhs = sub.add_parser('check-xhs', help='Validate an existing Xiaohongshu draft manifest offline.')
     p_xhs.add_argument('manifest', type=Path, help='Path to xhs-draft-manifest.json')
+
+    p_risk = sub.add_parser('risk-check', help='Run offline editorial risk preflight directly on Markdown/TXT.')
+    p_risk.add_argument('source', type=Path, help='Markdown/TXT file or directory to scan.')
+    p_risk.add_argument('--out', type=Path, default=Path('risk-check-report.md'), help='Output Markdown report path.')
+    p_risk.add_argument('--platform', choices=('原稿', '公众号', '小红书'), default='原稿', help='Target platform label.')
 
     return parser
 
@@ -60,6 +67,16 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == 'check-xhs':
             print(check_xhs_manifest(args.manifest))
+            return 0
+        if args.command == 'risk-check':
+            paths = source_files(args.source)
+            surfaces = {}
+            for i, path in enumerate(paths, 1):
+                _, _, _, raw = parse_file(path)
+                surfaces[f'{args.platform}·正文 {i}'] = raw
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            write_report(args.out, surfaces)
+            print(f'Risk report written: {args.out}')
             return 0
     except (ValueError, OSError, KeyError, TypeError) as exc:
         print(f'Preflight failed: {exc}', file=sys.stderr)
