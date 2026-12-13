@@ -11,6 +11,7 @@ from pathlib import Path
 from .content import parse_file, prepare_copy, short, source_files
 from .layout import render_package
 from .risk_check import write_report
+from .themes import DEFAULT_THEME
 from .wechat_draft import check_wechat_manifest
 from .xhs_draft import check_xhs_manifest
 
@@ -41,6 +42,9 @@ def generate(
     copy_path: Path | None = None,
     wechat_account: str = '',
     xhs_account: str = '',
+    *,
+    theme: str = DEFAULT_THEME,
+    rules_path: Path | None = None,
 ) -> Path:
     source = Path(source)
     output = Path(output)
@@ -81,12 +85,13 @@ def generate(
         if meta.get('date'):
             wx_blocks.insert(0, ('quote', '原稿日期：' + meta['date']))
         display_title = short(title, 64)
-        render_package(root, display_title, wx_blocks, cards)
+        render_package(root, display_title, wx_blocks, cards, theme=theme)
 
         first = next((s for kind, s in blocks if kind == 'paragraph' and len(s) > 15), blocks[0][1])
         wx = dict(
             action='save_draft',
             account=wechat_account,
+            theme=theme,
             title=display_title,
             author=meta.get('author', ''),
             digest=short(first, 120),
@@ -97,6 +102,7 @@ def generate(
         xhs = dict(
             action='save_draft',
             account=xhs_account,
+            theme=theme,
             title=short(titles[0], 20),
             **copy,
             images=[f'xhs/card-{i:02d}.jpg' for i in range(1, len(cards) + 1)],
@@ -132,7 +138,7 @@ def generate(
             }
         )
         surfaces.update({f'小红书·卡片 {i}': t for i, t in enumerate(cards, 1)})
-        write_report(root / 'risk-check-report.md', surfaces)
+        write_report(root / 'risk-check-report.md', surfaces, custom_rules_path=rules_path)
         _disk_guard(output)
 
         if target.exists():
@@ -154,8 +160,20 @@ def build_and_verify(
     copy_path: Path | None = None,
     wechat_account: str = '',
     xhs_account: str = '',
+    *,
+    theme: str = DEFAULT_THEME,
+    rules_path: Path | None = None,
 ) -> tuple[Path, str, str]:
-    target = generate(source, output, slug, copy_path, wechat_account, xhs_account)
+    target = generate(
+        source,
+        output,
+        slug,
+        copy_path,
+        wechat_account,
+        xhs_account,
+        theme=theme,
+        rules_path=rules_path,
+    )
     wx_msg = check_wechat_manifest(target / 'wechat-draft-manifest.json')
     xhs_msg = check_xhs_manifest(target / 'xhs-draft-manifest.json')
     return target, wx_msg, xhs_msg

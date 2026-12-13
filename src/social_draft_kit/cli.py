@@ -10,6 +10,7 @@ from . import __version__
 from .content import parse_file, source_files
 from .pipeline import build_and_verify
 from .risk_check import write_report
+from .themes import DEFAULT_THEME, THEMES
 from .wechat_draft import check_wechat_manifest
 from .xhs_draft import check_xhs_manifest
 
@@ -27,6 +28,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument('--slug', help='Output package directory name (defaults to sanitized source stem).')
     p_build.add_argument('--output', type=Path, default=Path('output'), help='Parent output directory.')
     p_build.add_argument('--copy', type=Path, help='Optional reviewed Xiaohongshu copy JSON.')
+    p_build.add_argument(
+        '--theme',
+        choices=sorted(THEMES),
+        default=DEFAULT_THEME,
+        help=f'Visual & HTML theme (default: {DEFAULT_THEME}).',
+    )
+    p_build.add_argument('--rules', type=Path, help='Optional custom risk-check JSON rules file.')
     p_build.add_argument('--wechat-account', default='', help='Target WeChat Official Account name.')
     p_build.add_argument('--xhs-account', default='', help='Target Xiaohongshu account name.')
 
@@ -40,6 +48,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_risk.add_argument('source', type=Path, help='Markdown/TXT file or directory to scan.')
     p_risk.add_argument('--out', type=Path, default=Path('risk-check-report.md'), help='Output Markdown report path.')
     p_risk.add_argument('--platform', choices=('原稿', '公众号', '小红书'), default='原稿', help='Target platform label.')
+    p_risk.add_argument('--rules', type=Path, help='Optional custom risk-check JSON rules file.')
+
+    sub.add_parser('themes', help='List all built-in visual and WeChat HTML themes.')
 
     return parser
 
@@ -57,8 +68,10 @@ def main(argv: list[str] | None = None) -> int:
                 args.copy,
                 args.wechat_account,
                 args.xhs_account,
+                theme=args.theme,
+                rules_path=args.rules,
             )
-            print(f'Draft package ready: {target}')
+            print(f'Draft package ready: {target} (theme={args.theme})')
             print(wx_msg)
             print(xhs_msg)
             return 0
@@ -75,8 +88,13 @@ def main(argv: list[str] | None = None) -> int:
                 _, _, _, raw = parse_file(path)
                 surfaces[f'{args.platform}·正文 {i}'] = raw
             args.out.parent.mkdir(parents=True, exist_ok=True)
-            write_report(args.out, surfaces)
+            write_report(args.out, surfaces, custom_rules_path=args.rules)
             print(f'Risk report written: {args.out}')
+            return 0
+        if args.command == 'themes':
+            for key in sorted(THEMES):
+                t = THEMES[key]
+                print(f'{t.name:10s}  {t.label} — {t.description}')
             return 0
     except (ValueError, OSError, KeyError, TypeError) as exc:
         print(f'Preflight failed: {exc}', file=sys.stderr)

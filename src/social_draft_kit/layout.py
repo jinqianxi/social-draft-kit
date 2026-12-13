@@ -1,4 +1,4 @@
-"""Offline WeChat HTML sanitizer/renderer and editorial JPEG cover/card generator."""
+"""Offline WeChat HTML sanitizer/renderer and multi-theme editorial JPEG cover/card generator."""
 from __future__ import annotations
 
 import codecs
@@ -15,21 +15,10 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
-TEMPLATES = Path(__file__).resolve().parent / 'templates'
-PAPER, INK, FOREST = '#f5f1e8', '#1a2e1f', '#2e6b4f'
-SERIF = "font-family:'Songti SC',Georgia,serif"
+from .themes import ALLOWED_CSS, DEFAULT_THEME, THEMES, Theme, get_theme
 
-STYLES = {
-    'root': 'max-width:677px;margin:0 auto;padding:0 16px;background:#FFFFFF;color:#525252;line-height:1.9;letter-spacing:0.3px;word-break:break-word',
-    'heading': SERIF + ';font-size:22px;font-weight:700;color:#2B2B2B;margin:40px 0 16px;line-height:1.4',
-    'paragraph': 'font-size:15px;margin:0 0 22px',
-    'quote': SERIF + ';font-size:19px;color:#2B2B2B;margin:28px 0;padding:18px 12px;border-top:1px solid #E8E8E8;border-bottom:1px solid #E8E8E8;line-height:1.85',
-    'item': 'font-size:15px;margin:0 0 10px;padding:0 0 0 12px;border-left:2px solid #B5C8BC',
-    'image': 'font-size:13px;color:#525252;text-align:center;margin:0 0 24px',
-    'code': 'margin:0 0 20px;padding:11px 14px;background:#F6F8FA;border-left:3px solid #4A5D52',
-    'code-line': 'margin:0;font-family:Consolas,monospace;font-size:13px;line-height:1.6;color:#24292F',
-}
-ALLOWED_CSS = {declaration for style in STYLES.values() for declaration in style.split(';')}
+TEMPLATES = Path(__file__).resolve().parent / 'templates'
+STYLES = THEMES[DEFAULT_THEME].styles
 
 
 def _leaf(text: str, code: bool = False) -> str:
@@ -51,7 +40,8 @@ def _leaf(text: str, code: bool = False) -> str:
     return f'<span leaf="">{content}</span>'
 
 
-def _article(blocks: list[tuple[str, str]], title: str) -> str:
+def _article(blocks: list[tuple[str, str]], title: str, theme: Theme) -> str:
+    styles = theme.styles
     content: list[str] = []
     for kind, text in blocks:
         if kind not in {'heading', 'paragraph', 'quote', 'item', 'code', 'image'}:
@@ -60,17 +50,17 @@ def _article(blocks: list[tuple[str, str]], title: str) -> str:
             continue
         if kind == 'code':
             lines = ''.join(
-                f'<p style="{STYLES["code-line"]}">{_leaf(line or " ", True)}</p>'
+                f'<p style="{styles["code-line"]}">{_leaf(line or " ", True)}</p>'
                 for line in text.split('\n')
             )
-            content.append(f'<section style="{STYLES[kind]}">{lines}</section>')
+            content.append(f'<section style="{styles[kind]}">{lines}</section>')
         else:
             tag = 'h3' if kind == 'heading' else 'p'
             value = '图注　' + text.strip() if kind == 'image' else text.strip()
-            content.append(f'<{tag} style="{STYLES[kind]}">{_leaf(value)}</{tag}>')
+            content.append(f'<{tag} style="{styles[kind]}">{_leaf(value)}</{tag}>')
     if not content:
         raise ValueError('WeChat article body is empty.')
-    return f'<section style="{STYLES["root"]}">\n' + '\n'.join(content) + '\n</section>'
+    return f'<section style="{styles["root"]}">\n' + '\n'.join(content) + '\n</section>'
 
 
 def validate_html(path: Path) -> None:
@@ -201,10 +191,47 @@ def _tint(a: str, b: str, weight: float) -> tuple[int, int, int]:
     return (r, g, bl)
 
 
-def _landscape(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], phase: float) -> None:
-    """Procedural ink-ridge artwork with contour lines, rendered completely offline."""
+def _artwork(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], phase: float, theme: Theme) -> None:
+    """Procedural offline artwork tailored to each visual theme."""
     left, top, right, bottom = box
     width, height = right - left, bottom - top
+    if theme.artwork == 'swiss':
+        # Swiss grid bars + crisp vermilion accent rule
+        draw.line((left + 74, top + 14, right - 74, top + 14), fill=theme.accent, width=5)
+        cols = 6
+        col_w = (width - 148) // cols
+        for idx in range(cols):
+            x0 = left + 74 + idx * col_w
+            x1 = x0 + col_w - 14
+            bar_h = int(height * (0.28 + 0.42 * abs(math.sin(phase + idx * 0.85))))
+            fill = theme.accent if idx == int(phase * 2) % cols else _tint(theme.paper, theme.ink, 0.12 + 0.06 * (idx % 3))
+            draw.rectangle((x0, bottom - bar_h - 46, x1, bottom - 46), fill=fill)
+        return
+
+    if theme.artwork == 'horizon':
+        # Midnight luminous waveform contours
+        for layer, weight in enumerate((0.16, 0.30, 0.55, 0.85)):
+            def wave_y(x: int) -> int:
+                t = (x - left) / width
+                amp = 0.06 * math.sin(4.5 * t + phase + layer * 0.7) + 0.03 * math.cos(11 * t - layer)
+                return round(top + height * (0.22 + 0.18 * layer + amp))
+
+            pts = [(x, wave_y(x)) for x in range(left, right, 4)] + [(right, wave_y(right))]
+            draw.polygon(pts + [(right, bottom), (left, bottom)], fill=_tint(theme.paper, '#1e293b', weight))
+            draw.line(pts, fill=_tint(theme.paper, theme.accent, 0.25 + 0.18 * layer), width=2)
+        return
+
+    if theme.artwork == 'arch':
+        # Warm editorial concentric arches strictly bounded inside the artwork box
+        cx = left + int(width * (0.36 + 0.10 * math.sin(phase)))
+        cy = bottom + int(height * 0.22)
+        max_rad = max(40, int((cy - top) * 0.94))
+        for idx, weight in enumerate((0.18, 0.34, 0.58, 0.85)):
+            rad = int(max_rad * (1.0 - 0.19 * idx))
+            draw.ellipse((cx - rad, cy - rad, cx + rad, cy + rad), fill=_tint(theme.paper, theme.accent, weight))
+        return
+
+    # Default 'ridge': layered ink mountain ridges with contour lines
     for layer, weight in enumerate((0.19, 0.36, 0.68, 1.0)):
         def ridge(x: int) -> int:
             t = (x - left) / width
@@ -216,11 +243,11 @@ def _landscape(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], phase:
             return round(top + height * (0.18 + 0.19 * layer + wave))
 
         edge = [(x, ridge(x)) for x in range(left, right, 4)] + [(right, ridge(right))]
-        draw.polygon(edge + [(right, bottom), (left, bottom)], fill=_tint(PAPER, FOREST, weight))
+        draw.polygon(edge + [(right, bottom), (left, bottom)], fill=_tint(theme.paper, theme.accent, weight))
         for offset in range(7, max(8, height // 7), 9):
             draw.line(
                 [(x, min(y + offset, bottom)) for x, y in edge],
-                fill=_tint(PAPER, FOREST, weight * 0.91),
+                fill=_tint(theme.paper, theme.accent, weight * 0.91),
                 width=1,
             )
 
@@ -239,7 +266,7 @@ def _save_jpeg(page: Image.Image, path: Path) -> None:
     for y in range(0, page.height, grain.height):
         for x in range(0, page.width, grain.width):
             texture.paste(grain, (x, y))
-    Image.blend(page, texture, 0.027).save(path, 'JPEG', quality=89, optimize=True, subsampling=0)
+    Image.blend(page, texture, 0.025).save(path, 'JPEG', quality=89, optimize=True, subsampling=0)
 
 
 def _headline(
@@ -247,6 +274,7 @@ def _headline(
     text: str,
     box: tuple[int, int, int, int],
     size: int,
+    color: str,
     *,
     center: bool = False,
 ) -> None:
@@ -257,38 +285,38 @@ def _headline(
         if longest > 0:
             size = min(size, max(40, int(size * (box[2] - box[0] - 12) / longest)))
         text = '\n'.join(phrases)
-    _draw_text(draw, text, box, size, INK, center=center)
+    _draw_text(draw, text, box, size, color, center=center)
 
 
-def _cover(path: Path, text: str, wide: bool) -> None:
+def _cover(path: Path, text: str, wide: bool, theme: Theme) -> None:
     w, h = (2100, 900) if wide else (1080, 1080)
-    page = Image.new('RGB', (w, h), PAPER)
+    page = Image.new('RGB', (w, h), theme.paper)
     draw = ImageDraw.Draw(page)
     if wide:
-        _landscape(draw, (0, 510, w, h), 0.5)
-        _headline(draw, text, (95, 66, w - 95, 498), 128)
+        _artwork(draw, (0, 510, w, h), 0.5, theme)
+        _headline(draw, text, (95, 66, w - 95, 498), 128, theme.ink)
     else:
-        draw.line((78, 80, w - 78, 80), fill=FOREST, width=3)
-        draw.line((78, h - 80, w - 78, h - 80), fill=FOREST, width=3)
-        _headline(draw, text, (90, 130, w - 90, h - 130), 146, center=True)
+        draw.line((78, 80, w - 78, 80), fill=theme.accent, width=3)
+        draw.line((78, h - 80, w - 78, h - 80), fill=theme.accent, width=3)
+        _headline(draw, text, (90, 130, w - 90, h - 130), 146, theme.ink, center=True)
     _save_jpeg(page, path)
 
 
-def _card(path: Path, text: str, index: int, count: int) -> None:
+def _card(path: Path, text: str, index: int, count: int, theme: Theme) -> None:
     w, h = 1080, 1440
-    page = Image.new('RGB', (w, h), PAPER)
+    page = Image.new('RGB', (w, h), theme.paper)
     draw = ImageDraw.Draw(page)
     margin = 74
-    draw.line((margin, 110, w - margin, 110), fill=FOREST, width=2)
-    draw.text((w - margin, 80), f'{index:02d} / {count:02d}', anchor='rs', font=_font(32), fill=FOREST)
+    draw.line((margin, 110, w - margin, 110), fill=theme.accent, width=2)
+    draw.text((w - margin, 80), f'{index:02d} / {count:02d}', anchor='rs', font=_font(32), fill=theme.accent)
     headline, _, body_text = text.strip().partition('\n')
     if body_text.strip():
-        _headline(draw, headline, (margin, 170, w - margin, 438), 113)
-        _draw_text(draw, body_text, (margin, 477, w - margin, 952), 76, INK, body=True)
-        _landscape(draw, (0, 980, w, h), index / 2)
+        _headline(draw, headline, (margin, 170, w - margin, 438), 113, theme.ink)
+        _draw_text(draw, body_text, (margin, 477, w - margin, 952), 76, theme.ink, body=True)
+        _artwork(draw, (0, 980, w, h), index / 2, theme)
     else:
-        _headline(draw, headline, (margin, 185, w - margin, 840), 152)
-        _landscape(draw, (0, 840, w, h), index / 2)
+        _headline(draw, headline, (margin, 185, w - margin, 840), 152, theme.ink)
+        _artwork(draw, (0, 840, w, h), index / 2, theme)
     _save_jpeg(page, path)
 
 
@@ -297,12 +325,15 @@ def render_package(
     title: str,
     blocks: list[tuple[str, str]],
     card_texts: list[str],
+    *,
+    theme: str = DEFAULT_THEME,
 ) -> None:
     """Render WeChat HTML + preview + paired covers and 3:4 Xiaohongshu carousel cards."""
     if not title.strip() or not card_texts or any(not text.strip() for text in card_texts):
         raise ValueError('Title and non-empty card_texts are required.')
+    selected = get_theme(theme)
     root = Path(root)
-    article = _article(blocks, title)
+    article = _article(blocks, title, selected)
     root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=root) as temp:
         stage = Path(temp)
@@ -317,10 +348,10 @@ def render_package(
             preview.substitute(title=html.escape(title), article=article),
             encoding='utf-8',
         )
-        _cover(wechat / 'cover-wide.jpg', title, True)
-        _cover(wechat / 'cover-square.jpg', card_texts[0].strip().splitlines()[0], False)
+        _cover(wechat / 'cover-wide.jpg', title, True, selected)
+        _cover(wechat / 'cover-square.jpg', card_texts[0].strip().splitlines()[0], False, selected)
         for index, text in enumerate(card_texts, 1):
-            _card(xhs / f'card-{index:02d}.jpg', text, index, len(card_texts))
+            _card(xhs / f'card-{index:02d}.jpg', text, index, len(card_texts), selected)
         card_names = {p.name for p in xhs.iterdir()}
         for folder in (wechat, xhs):
             destination = root / folder.name
