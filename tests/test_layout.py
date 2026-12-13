@@ -3,9 +3,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 
 from social_draft_kit import layout
+from social_draft_kit.themes import THEMES
 
 
 class LayoutTests(unittest.TestCase):
@@ -111,6 +112,25 @@ class LayoutTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 layout.render_package(root, '标题', [('wrong', '内容')], ['封面'])
             self.assertEqual(path.read_bytes(), b'previous')
+
+    def test_all_builtin_themes_render_and_stay_within_artwork_bounds(self):
+        blocks = [('paragraph', '这是一个用于验证多主题渲染的测试段落。'), ('quote', '保持简洁')]
+        cards = ['封面标题', '第二张卡片\n简短正文内容。', '第三张卡片', '第四张卡片']
+        for name, theme in THEMES.items():
+            with self.subTest(theme=name), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                layout.render_package(root, '多主题测试', blocks, cards, theme=name)
+                layout.validate_html(root / 'wechat/article.html')
+                # Verify procedural artwork never bleeds above its designated top y=980 box.
+                canvas = Image.new('RGB', (1080, 1440), theme.paper)
+                layout._artwork(ImageDraw.Draw(canvas), (0, 980, 1080, 1440), 1.0, theme)
+                paper_rgb = ImageColor.getrgb(theme.paper)
+                top_strip = canvas.crop((0, 0, 1080, 979))
+                self.assertEqual(set(top_strip.getdata()), {paper_rgb})
+
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(ValueError, 'Unknown theme'):
+                layout.render_package(Path(temporary), '标题', blocks, cards, theme='nonexistent')
 
 
 if __name__ == '__main__':

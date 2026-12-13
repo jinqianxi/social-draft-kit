@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>social-draft-kit — 公众号 &amp; 小红书离线排版、生图与风控前检工具包</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #ffffff;
+      --ink: #18231c;
+      --muted: #5a665f;
+      --accent: #2e6b4f;
+      --border: #e2ddd2;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 48px 20px 80px; }
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-bottom: 36px;
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #e6efe9;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    h1 {
+      margin: 0;
+      font-family: "Songti SC", Georgia, serif;
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+    }
+    .lead { max-width: 720px; color: var(--muted); font-size: 17px; margin: 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      border: 1px solid var(--ink);
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.92; }
+    .btn-primary { background: var(--ink); color: #fff; }
+    .btn-ghost { background: transparent; color: var(--ink); border-color: var(--border); }
+
+    section { margin-top: 48px; }
+    h2 {
+      font-family: "Songti SC", Georgia, serif;
+      font-size: 26px;
+      margin: 0 0 12px;
+    }
+    .sub { color: var(--muted); margin: 0 0 20px; }
+
+    .theme-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .tab {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .showcase {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+      align-items: start;
+      background: var(--surface);
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .frame { display: flex; flex-direction: column; gap: 10px; }
+    .frame img {
+      width: 100%;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .caption { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card {
+      background: var(--surface);
+      padding: 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 17px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .code-box {
+      position: relative;
+      background: #141a24;
+      color: #edf2f7;
+      padding: 18px 20px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font: 13.5px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 0;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    @media (max-width: 780px) {
+      .showcase, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <span class="eyebrow">v0.3.0 · Offline-First CLI &amp; Zero-Dependency MCP Server</span>
+      <h1>social-draft-kit</h1>
+      <p class="lead">
+        面向创作者与 AI Agent（Codex / Claude Desktop / Cursor）的微信公众号 &amp; 小红书双平台离线排版、多主题封面与 3:4 卡片渲染、清单安全校验与不泄密风控前检工具包。
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/jinqianxi/social-draft-kit">查看 GitHub 仓库</a>
+        <a class="btn btn-ghost" href="https://github.com/jinqianxi/social-draft-kit/releases/tag/v0.3.0">下载 v0.3.0</a>
+        <a class="btn btn-ghost" href="https://github.com/jinqianxi/social-draft-kit/blob/main/README.zh-CN.md">阅读中文文档</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>4 套内置离线视觉主题实时切换</h2>
+      <p class="sub">所有封面（2100×900 / 1080×1080）与小红书 3:4 卡片（1080×1440）均由 Pillow 100% 本地渲染，无浏览器依赖、无云端 API。</p>
+      <div class="theme-tabs" role="tablist">
+        <button class="tab active" data-theme="forest">Forest Ink 森墨山水</button>
+        <button class="tab" data-theme="editorial">Swiss Editorial 瑞士杂志</button>
+        <button class="tab" data-theme="midnight">Midnight Studio 午夜极客</button>
+        <button class="tab" data-theme="warm-sand">Warm Sand 暖沙手账</button>
+      </div>
+      <div class="showcase">
+        <div class="frame">
+          <img id="preview-wide" src="./assets/theme-forest-wide.jpg" alt="WeChat wide cover preview">
+          <div class="caption">
+            <span id="theme-desc">Warm rice paper with deep forest ink and procedural contour ridges.</span>
+            <span>2100×900 公众号横版封面</span>
+          </div>
+        </div>
+        <div class="frame">
+          <img id="preview-card" src="./assets/theme-forest-card.jpg" alt="Xiaohongshu 3:4 card preview">
+          <div class="caption">
+            <span id="theme-cli">--theme forest</span>
+            <span>1080×1440 小红书 3:4 卡片</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>为什么在发稿前先跑离线预检？</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>微信严格白名单 HTML</h3>
+          <p>编译为带 UTF-8 BOM 的纯内联 <code>&lt;section&gt;&lt;span leaf=""&gt;</code>，内置校验器拒绝非法标签、脚本与白名单外 CSS，粘贴进公众号不再丢样式。</p>
+        </div>
+        <div class="card">
+          <h3>不泄密的风控前检 + 自定义规则</h3>
+          <p>分三类精准定位到具体字段和行号，区分警示语句与违规引导；报告绝不回显原始手机号、外链或私人文件名，支持 <code>--rules</code> 挂载自定义规则库。</p>
+        </div>
+        <div class="card">
+          <h3>零依赖原生 MCP Server</h3>
+          <p>内置 <code>social-draft-mcp</code>（JSON-RPC 2.0 stdio），直接向 Codex / Claude Desktop / Cursor 暴露 5 个离线预检与生图工具。</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>一行命令上手 CLI 与 MCP</h2>
+      <div class="code-box">
+        <button class="copy-btn" data-copy="cli-code">复制</button>
+        <pre id="cli-code" style="margin:0">pip install git+https://github.com/jinqianxi/social-draft-kit.git@v0.3.0
+
+# 1. 生成双平台草稿包（可切换 forest / editorial / midnight / warm-sand）
+social-draft build examples/sample-article.md --theme editorial --rules examples/custom-rules.json --slug demo
+
+# 2. 独立运行离线风控前检
+social-draft risk-check examples/sample-article.md --platform 小红书 --rules examples/custom-rules.json --out report.md
+
+# 3. 查看所有内置主题
+social-draft themes</pre>
+      </div>
+      <div class="code-box" style="margin-top:16px">
+        <button class="copy-btn" data-copy="mcp-code">复制</button>
+        <pre id="mcp-code" style="margin:0">{
+  "mcpServers": {
+    "social-draft-kit": {
+      "command": "social-draft-mcp"
+    }
+  }
+}</pre>
+      </div>
+    </section>
+
+    <footer>
+      <span>MIT License · Built by <a href="https://github.com/jinqianxi">jinqianxi</a></span>
+      <span><a href="https://github.com/jinqianxi/social-draft-kit/actions">GitHub Actions CI</a> · <a href="https://github.com/jinqianxi/social-draft-kit/issues">Issues</a></span>
+    </footer>
+  </div>
+
+  <script>
+    const META = {
+      forest: { desc: "米白纸纹 + 墨绿等高线山脊，适合读书笔记与文化长文。" },
+      editorial: { desc: "瑞士杂志纯白高对比 + 朱红分割线与几何柱阵，适合观点评论与产品拆解。" },
+      midnight: { desc: "深炭蓝暗夜画布 + 暖琥珀光轨波形，适合技术文章与 AI 工程分享。" },
+      "warm-sand": { desc: "暖杏手工纸 + 焦糖棕同心圆弧，适合生活方式与活动随笔。" }
+    };
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const name = btn.dataset.theme;
+        document.getElementById("preview-wide").src = `./assets/theme-${name}-wide.jpg`;
+        document.getElementById("preview-card").src = `./assets/theme-${name}-card.jpg`;
+        document.getElementById("theme-desc").textContent = META[name].desc;
+        document.getElementById("theme-cli").textContent = `--theme ${name}`;
+      });
+    });
+    document.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const text = document.getElementById(btn.dataset.copy).textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "已复制";
+          setTimeout(() => btn.textContent = "复制", 1500);
+        } catch (_) {}
+      });
+    });
+  </script>
+</body>
+</html>

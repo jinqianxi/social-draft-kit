@@ -1,38 +1,34 @@
 # social-draft-kit
 
-[中文文档](./README.zh-CN.md)
+[中文文档](./README.zh-CN.md) · [Live Interactive Demo](https://jinqianxi.github.io/social-draft-kit/) · [Changelog](./CHANGELOG.md) · [Security Policy](./SECURITY.md)
 
 [![CI](https://github.com/jinqianxi/social-draft-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/jinqianxi/social-draft-kit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-An offline dual-platform draft packager, strict WeChat HTML sanitizer, editorial cover/carousel card renderer, risk preflight CLI, and zero-dependency **MCP Server** for **WeChat Official Account (微信公众号)** and **Xiaohongshu / Rednote (小红书)**.
+An offline dual-platform draft packager, strict WeChat HTML sanitizer, multi-theme cover/carousel card renderer, extensible risk preflight CLI, and zero-dependency **MCP Server** for **WeChat Official Account (微信公众号)** and **Xiaohongshu / Rednote (小红书)**.
 
 Built for creators and AI Agent workflows (Codex, Claude Desktop, Cursor, etc.) who want deterministic, zero-network preflight checks before touching any publishing backend.
 
-## Offline Visual Output Preview
+## Built-in Offline Themes (4 Styles)
 
-Generated 100% locally via Pillow from [`examples/sample-article.md`](./examples/sample-article.md) (no browser, no cloud API):
+Rendered 100% locally via Pillow from [`examples/sample-article.md`](./examples/sample-article.md) — no browser, no cloud image API. Try the interactive switcher on the [Live Demo](https://jinqianxi.github.io/social-draft-kit/).
 
-| WeChat Wide Cover (`2100×900`) | WeChat Square Cover (`1080×1080`) |
-| :---: | :---: |
-| ![WeChat Wide Cover](./docs/assets/wechat-cover-wide.jpg) | ![WeChat Square Cover](./docs/assets/wechat-cover-square.jpg) |
-
-| Xiaohongshu Card 01 (`1080×1440`) | Xiaohongshu Card 02 (`1080×1440`) |
-| :---: | :---: |
-| ![Xiaohongshu Card 01](./docs/assets/xhs-card-01.jpg) | ![Xiaohongshu Card 02](./docs/assets/xhs-card-02.jpg) |
+| `forest` (Forest Ink) | `editorial` (Swiss Editorial) | `midnight` (Midnight Studio) | `warm-sand` (Warm Sand) |
+| :---: | :---: | :---: | :---: |
+| ![forest](./docs/assets/theme-forest-card.jpg) | ![editorial](./docs/assets/theme-editorial-card.jpg) | ![midnight](./docs/assets/theme-midnight-card.jpg) | ![warm-sand](./docs/assets/theme-warm-sand-card.jpg) |
 
 ## Key Features
 
 - **Strict WeChat HTML Whitelist**: Compiles Markdown into bare inline-styled `<section><span leaf="">` HTML with UTF-8 BOM, code-block entity escaping, and strict tag/attribute/CSS validation—preventing broken styles when pasting into the WeChat editor.
-- **Offline Visual Rendering**: Generates WeChat paired covers (`2100×900` wide + `1080×1080` square) and `1080×1440` (3:4) Xiaohongshu carousel JPEG cards locally using Pillow with glyph-bound line wrapping and procedural ink-ridge artwork.
-- **Privacy-Safe Risk Preflight**: Scans Markdown, rendered HTML, and card texts offline for machine-moderation triggers, substantive compliance risks, and expired recruitment notices—without fetching external URLs or leaking raw contacts/filenames into reports.
-- **Zero-Dependency MCP Server (`social-draft-mcp`)**: Exposes `build_draft_package`, `check_wechat_manifest`, `check_xhs_manifest`, and `run_risk_check` over standard JSON-RPC 2.0 stdio so AI Agents can validate drafts natively.
+- **Multi-Theme Offline Visual Rendering**: Switch between `forest`, `editorial`, `midnight`, and `warm-sand` to render WeChat paired covers (`2100×900` + `1080×1080`) and `1080×1440` (3:4) Xiaohongshu carousel JPEG cards with glyph-bound wrapping.
+- **Privacy-Safe Risk Preflight + Custom Rules**: Scans Markdown, rendered HTML, and card texts offline for machine-moderation triggers, substantive risks, and expired notices—never leaking raw contacts or filenames—and supports team-specific `--rules <rules.json>` policies.
+- **Zero-Dependency MCP Server (`social-draft-mcp`)**: Exposes `build_draft_package`, `list_themes`, `check_wechat_manifest`, `check_xhs_manifest`, and `run_risk_check` over standard JSON-RPC 2.0 stdio.
 - **Manifest & Path Safety**: Validates `wechat-draft-manifest.json` and `xhs-draft-manifest.json` with strict `save_draft` checks, dimension/format verification, and path-traversal / symlink guards.
 
 ## Installation
 
 ```bash
-pip install git+https://github.com/jinqianxi/social-draft-kit.git@v0.2.0
+pip install git+https://github.com/jinqianxi/social-draft-kit.git@v0.3.0
 # or for local development:
 pip install -e .
 ```
@@ -41,28 +37,29 @@ pip install -e .
 
 ## CLI Quick Start
 
-Build and offline-validate a dual-platform draft package from a Markdown file:
-
 ```bash
-social-draft build examples/sample-article.md --output ./output --slug reading-notes
-```
+# 1. List built-in themes
+social-draft themes
 
-Run standalone offline risk preflight without generating images:
+# 2. Build & offline-validate a dual-platform draft package with theme + custom rules
+social-draft build examples/sample-article.md \
+  --theme editorial \
+  --rules examples/custom-rules.json \
+  --output ./output \
+  --slug reading-notes
 
-```bash
-social-draft risk-check examples/sample-article.md --platform 小红书 --out ./risk-report.md
-```
+# 3. Standalone offline risk preflight (no image generation)
+social-draft risk-check examples/sample-article.md \
+  --platform 小红书 \
+  --rules examples/custom-rules.json \
+  --out ./risk-report.md
 
-Validate existing manifests independently:
-
-```bash
+# 4. Validate manifests independently
 social-draft check-wechat ./output/reading-notes/wechat-draft-manifest.json
 social-draft check-xhs ./output/reading-notes/xhs-draft-manifest.json
 ```
 
 ## MCP Server Integration (Claude Desktop / Codex / Cursor)
-
-Add `social-draft-mcp` to your MCP client configuration:
 
 ```json
 {
@@ -73,11 +70,6 @@ Add `social-draft-mcp` to your MCP client configuration:
   }
 }
 ```
-
-Available MCP tools:
-- `build_draft_package`: Markdown/TXT → WeChat HTML + covers + Xiaohongshu cards + risk report + manifest checks.
-- `run_risk_check`: Privacy-safe offline editorial risk preflight on raw text or files.
-- `check_wechat_manifest` / `check_xhs_manifest`: Strict manifest and asset guards.
 
 ## Development & Testing
 

@@ -1,7 +1,7 @@
 """Zero-dependency Model Context Protocol (MCP) stdio server for social-draft-kit.
 
-Exposes offline WeChat & Xiaohongshu draft packaging, manifest validation, and
-privacy-safe risk preflight tools to Claude Desktop, Codex, Cursor, and other MCP hosts.
+Exposes offline WeChat & Xiaohongshu draft packaging, theme listing, manifest validation,
+and privacy-safe risk preflight tools to Claude Desktop, Codex, Cursor, and other MCP hosts.
 """
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from . import __version__
 from .content import parse_file, source_files
 from .pipeline import build_and_verify
 from .risk_check import write_report
+from .themes import DEFAULT_THEME, THEMES
 from .wechat_draft import check_wechat_manifest
 from .xhs_draft import check_xhs_manifest
 
@@ -35,11 +36,23 @@ TOOLS: list[dict[str, Any]] = [
                 'source': {'type': 'string', 'description': 'Path to a Markdown/TXT file or source directory.'},
                 'output': {'type': 'string', 'description': 'Parent output directory.', 'default': 'output'},
                 'slug': {'type': 'string', 'description': 'Optional output folder slug.'},
+                'theme': {
+                    'type': 'string',
+                    'enum': sorted(THEMES),
+                    'default': DEFAULT_THEME,
+                    'description': 'Built-in visual & WeChat HTML theme.',
+                },
+                'rules_path': {'type': 'string', 'description': 'Optional path to custom JSON risk-check rules.'},
                 'wechat_account': {'type': 'string', 'description': 'Optional target WeChat account name.', 'default': ''},
                 'xhs_account': {'type': 'string', 'description': 'Optional target Xiaohongshu account name.', 'default': ''},
             },
             'required': ['source'],
         },
+    },
+    {
+        'name': 'list_themes',
+        'description': 'List all built-in offline visual and WeChat HTML themes supported by social-draft-kit.',
+        'inputSchema': {'type': 'object', 'properties': {}},
     },
     {
         'name': 'check_wechat_manifest',
@@ -80,6 +93,7 @@ TOOLS: list[dict[str, Any]] = [
                     'default': '小红书',
                     'description': 'Target platform surface label.',
                 },
+                'rules_path': {'type': 'string', 'description': 'Optional path to custom JSON risk-check rules.'},
             },
         },
     },
@@ -88,19 +102,38 @@ TOOLS: list[dict[str, Any]] = [
 
 def call_tool(name: str, arguments: dict[str, Any]) -> tuple[str, bool]:
     try:
+        if name == 'list_themes':
+            items = [
+                {
+                    'name': t.name,
+                    'label': t.label,
+                    'description': t.description,
+                    'paper': t.paper,
+                    'ink': t.ink,
+                    'accent': t.accent,
+                }
+                for _, t in sorted(THEMES.items())
+            ]
+            return json.dumps(items, ensure_ascii=False, indent=2), False
+
         if name == 'build_draft_package':
             source = Path(arguments['source'])
             output = Path(arguments.get('output') or 'output')
             raw_slug = arguments.get('slug') or re.sub(r'[^\w-]+', '-', source.stem).strip('-')[:80] or 'draft'
+            theme = str(arguments.get('theme') or DEFAULT_THEME)
+            rules_path = Path(arguments['rules_path']) if arguments.get('rules_path') else None
             target, wx_msg, xhs_msg = build_and_verify(
                 source,
                 output,
                 raw_slug,
                 wechat_account=str(arguments.get('wechat_account') or ''),
                 xhs_account=str(arguments.get('xhs_account') or ''),
+                theme=theme,
+                rules_path=rules_path,
             )
             payload = {
                 'package_dir': str(target),
+                'theme': theme,
                 'wechat_check': wx_msg,
                 'xhs_check': xhs_msg,
                 'risk_report': str(target / 'risk-check-report.md'),
@@ -119,6 +152,7 @@ def call_tool(name: str, arguments: dict[str, Any]) -> tuple[str, bool]:
             platform = arguments.get('platform') or '小红书'
             if platform not in ('原稿', '公众号', '小红书'):
                 raise ValueError('platform must be one of 原稿, 公众号, 小红书')
+            rules_path = Path(arguments['rules_path']) if arguments.get('rules_path') else None
             surfaces: dict[str, str] = {}
             if isinstance(arguments.get('text'), str) and arguments['text'].strip():
                 surfaces[f'{platform}·正文'] = arguments['text']
@@ -130,7 +164,7 @@ def call_tool(name: str, arguments: dict[str, Any]) -> tuple[str, bool]:
                 raise ValueError('Provide either "text" or "source" for run_risk_check.')
             with tempfile.TemporaryDirectory() as tmp:
                 report_path = Path(tmp) / 'risk-check-report.md'
-                write_report(report_path, surfaces)
+                write_report(report_path, surfaces, custom_rules_path=rules_path)
                 return report_path.read_text(encoding='utf-8'), False
 
         return f'Unknown tool: {name}', True

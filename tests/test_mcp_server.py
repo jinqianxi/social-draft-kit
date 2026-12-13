@@ -19,8 +19,15 @@ class McpServerTests(unittest.TestCase):
         names = [tool['name'] for tool in listed['result']['tools']]
         self.assertEqual(
             names,
-            ['build_draft_package', 'check_wechat_manifest', 'check_xhs_manifest', 'run_risk_check'],
+            ['build_draft_package', 'list_themes', 'check_wechat_manifest', 'check_xhs_manifest', 'run_risk_check'],
         )
+
+        themes_res = handle_message(
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'list_themes', 'arguments': {}}}
+        )
+        self.assertFalse(themes_res['result']['isError'])
+        theme_names = [item['name'] for item in json.loads(themes_res['result']['content'][0]['text'])]
+        self.assertEqual(theme_names, ['editorial', 'forest', 'midnight', 'warm-sand'])
 
     def test_stdio_roundtrip_build_and_risk_check(self):
         with tempfile.TemporaryDirectory() as directory:

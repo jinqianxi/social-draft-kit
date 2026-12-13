@@ -134,6 +134,31 @@ class RiskTests(unittest.TestCase):
             self.assertIn('站外引流', content)
             self.assertIn('促销、排名或效果说法', content)
 
+    def test_custom_rules_watchlist_and_negated_high_risk(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            rules = root / 'rules.json'
+            rules.write_text(
+                '{"watchlist_terms": ["内部测试版"], "high_risk_patterns": '
+                '[{"pattern": "保证翻倍", "issue": "自定义收益承诺", "action": "删去保证措辞。"}]}',
+                encoding='utf-8',
+            )
+            report_path = root / 'report.md'
+            write_report(
+                report_path,
+                {
+                    '公众号·正文': '这是内部测试版说明。\n请勿轻信保证翻倍的说法。\n本产品保证翻倍。',
+                },
+                today=date(2026, 12, 13),
+                custom_rules_path=rules,
+            )
+            content = report_path.read_text(encoding='utf-8')
+            self.assertIn('自定义观察词库条目', self.section(content, '可能触发机器审核'))
+            priority = self.section(content, '内容本身与修改建议')
+            self.assertNotIn('第 2 行', priority)
+            self.assertIn('第 3 行', priority)
+            self.assertIn('自定义收益承诺', priority)
+
 
 if __name__ == '__main__':
     unittest.main()

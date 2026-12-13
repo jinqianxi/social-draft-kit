@@ -1,9 +1,11 @@
 """Offline editorial risk preflight for WeChat Official Account and Xiaohongshu drafts.
 
 No URLs are fetched and no private contact strings or filenames are echoed into the report.
+Supports optional user-supplied JSON rules for custom terms and compliance checks.
 """
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 from datetime import date
@@ -45,7 +47,6 @@ def _text(value: str) -> str:
     return unicodedata.normalize('NFKC', value)
 
 
-# Only controlled labels are echoed into the report to prevent leaking private filenames or contacts.
 _LABEL = re.compile(
     r'(原稿|底稿|来源|公众号|微信|小红书)·'
     r'(正文|标题(?:候选)?|候选标题|备选标题|摘要|标签|话题|双封面标题|封面|卡片|轮播卡片|评论|置顶评论|导语|来源日期|日期|文件名|素材信息|元数据)'
@@ -110,6 +111,41 @@ _REPORTED = re.compile(
 )
 
 
+def load_custom_rules(
+    rules_path: Path | None,
+) -> tuple[re.Pattern[str] | None, list[tuple[re.Pattern[str], str, str]]]:
+    """Load optional JSON custom watchlist terms and high-risk patterns."""
+    if rules_path is None:
+        return None, []
+    data = json.loads(Path(rules_path).read_text(encoding='utf-8-sig'))
+    if not isinstance(data, dict):
+        raise ValueError('Custom rules file must contain a JSON object.')
+
+    watchlist_pattern: re.Pattern[str] | None = None
+    terms = data.get('watchlist_terms', [])
+    if terms:
+        if not isinstance(terms, list) or not all(isinstance(t, str) and t.strip() for t in terms):
+            raise ValueError('watchlist_terms must be a list of non-empty strings.')
+        watchlist_pattern = re.compile('|'.join(re.escape(t.strip()) for t in terms), re.I)
+
+    high_rules: list[tuple[re.Pattern[str], str, str]] = []
+    raw_high = data.get('high_risk_patterns', [])
+    if raw_high:
+        if not isinstance(raw_high, list):
+            raise ValueError('high_risk_patterns must be a list of objects.')
+        for item in raw_high:
+            if not isinstance(item, dict) or not all(
+                isinstance(item.get(k), str) and item[k].strip() for k in ('pattern', 'issue', 'action')
+            ):
+                raise ValueError('Each high_risk_patterns entry must define non-empty pattern, issue, and action.')
+            try:
+                compiled = re.compile(item['pattern'])
+            except re.error as exc:
+                raise ValueError(f'Invalid regex in custom rules: {exc}') from exc
+            high_rules.append((compiled, item['issue'].strip(), item['action'].strip()))
+    return watchlist_pattern, high_rules
+
+
 def _affirmed(clause: str, pattern: str | re.Pattern[str]) -> bool:
     """Keep warning or negated wording from triggering a false positive."""
     for hit in re.finditer(pattern, clause):
@@ -132,9 +168,16 @@ def _older(text: str, today: date) -> bool:
     return any(int(year) < today.year for year in _YEAR.findall(text))
 
 
-def write_report(path: Path, surfaces: dict[str, str], *, today: date | None = None) -> None:
+def write_report(
+    path: Path,
+    surfaces: dict[str, str],
+    *,
+    today: date | None = None,
+    custom_rules_path: Path | None = None,
+) -> None:
     """Write a structured Markdown risk preflight report to path."""
     path = Path(path)
+    custom_watchlist, custom_high = load_custom_rules(custom_rules_path)
     prepared: list[tuple[str, str, str]] = []
     for index, (key, value) in enumerate(surfaces.items(), 1):
         match = _LABEL.fullmatch(key)
@@ -181,6 +224,8 @@ def write_report(path: Path, surfaces: dict[str, str], *, today: date | None = N
                 add(machine, '词面包含站外联系或私信领取动作', '核对句意；风险提醒可以保留。')
             if _LIST.search(line):
                 add(machine, '可能命中品牌、受限主题或药品等名单词', '结合上下文复核；正常讨论和个人表达可保留。')
+            if custom_watchlist and custom_watchlist.search(line):
+                add(machine, '命中自定义观察词库条目', '按团队自定义发布规范复核上下文后决定保留或改写。')
             if (
                 _INVITE.search(line)
                 and re.search(r'薪资|待遇|月薪|租金|费用|元/月', line)
@@ -190,6 +235,9 @@ def write_report(path: Path, surfaces: dict[str, str], *, today: date | None = N
 
             clauses = re.split(r'[。！？!?；;，,]', line)
             for pattern, issue, action in _HIGH:
+                if any(_affirmed(clause, pattern) for clause in clauses):
+                    add(priority, issue, action)
+            for pattern, issue, action in custom_high:
                 if any(_affirmed(clause, pattern) for clause in clauses):
                     add(priority, issue, action)
             if platform == '小红书' and any(_affirmed(clause, _REDIRECT) for clause in clauses):
