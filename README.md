@@ -1,6 +1,6 @@
 # social-draft-kit
 
-[中文文档](./README.zh-CN.md) · [Live Interactive Demo](https://jinqianxi.github.io/social-draft-kit/) · [Changelog](./CHANGELOG.md) · [Security Policy](./SECURITY.md)
+[中文文档](./README.zh-CN.md) · [**Try Live Offline Playground (Zero Install)**](https://jinqianxi.github.io/social-draft-kit/) · [Changelog](./CHANGELOG.md) · [Security Policy](./SECURITY.md)
 
 [![CI](https://github.com/jinqianxi/social-draft-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/jinqianxi/social-draft-kit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
@@ -22,14 +22,16 @@ Rendered 100% locally via Pillow from [`examples/sample-article.md`](./examples/
 - **Strict WeChat HTML Whitelist**: Compiles Markdown into bare inline-styled `<section><span leaf="">` HTML with UTF-8 BOM, code-block entity escaping, and strict tag/attribute/CSS validation—preventing broken styles when pasting into the WeChat editor.
 - **Multi-Theme Offline Visual Rendering**: Switch between `forest`, `editorial`, `midnight`, and `warm-sand` to render WeChat paired covers (`2100×900` + `1080×1080`) and `1080×1440` (3:4) Xiaohongshu carousel JPEG cards with glyph-bound wrapping.
 - **Privacy-Safe Risk Preflight + Custom Rules**: Scans Markdown, rendered HTML, and card texts offline for machine-moderation triggers, substantive risks, and expired notices—never leaking raw contacts or filenames—and supports team-specific `--rules <rules.json>` policies.
+- **Local Image Compression & EXIF Privacy Stripping**: Automatically resizes oversized referenced local images (max 1440px), strips GPS/camera EXIF metadata, blocks symlinks/path traversal, and verifies every asset in the manifest.
+- **Zero-Install Browser Playground & Local Preview Server (`social-draft serve`)**: Try Markdown → WeChat HTML copy, Canvas cover/card export, and risk preflight directly in the [browser](https://jinqianxi.github.io/social-draft-kit/) with zero data upload, or run `social-draft serve` locally.
 - **Zero-Dependency MCP Server (`social-draft-mcp`)**: Exposes `build_draft_package`, `list_themes`, `check_wechat_manifest`, `check_xhs_manifest`, and `run_risk_check` over standard JSON-RPC 2.0 stdio.
 - **Manifest & Path Safety**: Validates `wechat-draft-manifest.json` and `xhs-draft-manifest.json` with strict `save_draft` checks, dimension/format verification, and path-traversal / symlink guards.
 
 ## Installation
 
 ```bash
-pip install git+https://github.com/jinqianxi/social-draft-kit.git@v0.3.0
-# or for local development:
+pip install git+https://github.com/jinqianxi/social-draft-kit.git@v0.4.0
+# or download the prebuilt .whl from GitHub Releases, or for local development:
 pip install -e .
 ```
 

@@ -2,6 +2,14 @@
 
 All notable changes to `social-draft-kit` are documented in this file.
 
+## [0.4.0] - 2026-12-13
+
+### Added
+- **Browser Offline Playground (`docs/index.html`)**: Paste any Markdown right in the browser to preview & one-click copy strict WeChat whitelist HTML, render and download `2100×900` WeChat covers & `1080×1440` Xiaohongshu cards via Canvas across all 4 themes, and run real-time privacy-safe risk preflighting with zero network uploads.
+- **Local Image Optimizer with EXIF/GPS Stripping (`src/social_draft_kit/images.py`)**: Automatically resizes oversized local Markdown images (max width 1440px), converts alpha PNGs to white-background JPEGs, strips camera/GPS EXIF metadata, guards against path traversal/symlinks, and validates assets in `wechat-draft-manifest.json`.
+- **Local Preview Server (`social-draft serve`)**: Builds and serves `wechat/preview.html` over `127.0.0.1` using Python's standard library.
+- **Automated Release Packaging (`.github/workflows/release.yml`)**: Automatically builds `.whl` and `.tar.gz` distributions on every published GitHub Release and attaches them to the release page.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

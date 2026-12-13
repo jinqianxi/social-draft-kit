@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>social-draft-kit — 公众号 &amp; 小红书离线排版、生图与风控前检工具包</title>
+  <title>social-draft-kit — 公众号 &amp; 小红书离线排版、封面生图与风控前检工作台</title>
   <style>
     :root {
-      --bg: #f6f3ec;
+      --bg: #f5f2eb;
       --surface: #ffffff;
-      --ink: #18231c;
+      --ink: #17211b;
       --muted: #5a665f;
       --accent: #2e6b4f;
-      --border: #e2ddd2;
+      --border: #e1dcd1;
+      --danger: #b42318;
+      --warn: #b54708;
       --radius: 14px;
     }
     * { box-sizing: border-box; }
@@ -19,264 +21,850 @@
       margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+      font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 48px 20px 80px; }
-    .hero {
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+    header.hero {
       display: flex;
-      flex-direction: column;
-      gap: 18px;
-      padding-bottom: 36px;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding-bottom: 24px;
       border-bottom: 1px solid var(--border);
     }
     .eyebrow {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      width: fit-content;
-      padding: 5px 12px;
+      gap: 6px;
+      padding: 4px 12px;
       border-radius: 999px;
-      background: #e6efe9;
+      background: #e5efe9;
       color: var(--accent);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
     }
     h1 {
-      margin: 0;
+      margin: 10px 0 6px;
       font-family: "Songti SC", Georgia, serif;
-      font-size: clamp(30px, 5vw, 46px);
-      line-height: 1.22;
-      letter-spacing: -0.02em;
+      font-size: clamp(28px, 4.2vw, 40px);
+      line-height: 1.18;
     }
-    .lead { max-width: 720px; color: var(--muted); font-size: 17px; margin: 0; }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+    .lead { margin: 0; color: var(--muted); max-width: 660px; font-size: 15.5px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 10px 18px;
-      border-radius: 10px;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 9px;
       text-decoration: none;
       font-weight: 600;
-      font-size: 14px;
-      border: 1px solid var(--ink);
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
       cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.15s ease;
     }
-    .btn:hover { transform: translateY(-1px); opacity: 0.92; }
-    .btn-primary { background: var(--ink); color: #fff; }
-    .btn-ghost { background: transparent; color: var(--ink); border-color: var(--border); }
+    .btn-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn:hover { opacity: 0.9; }
 
-    section { margin-top: 48px; }
-    h2 {
-      font-family: "Songti SC", Georgia, serif;
-      font-size: 26px;
-      margin: 0 0 12px;
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 22px 0 14px;
     }
-    .sub { color: var(--muted); margin: 0 0 20px; }
-
-    .theme-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
-    .tab {
-      padding: 8px 14px;
+    .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      padding: 6px 13px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--ink);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
-    .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
 
-    .showcase {
+    .workspace {
       display: grid;
-      grid-template-columns: 1.55fr 1fr;
-      gap: 20px;
-      align-items: start;
-      background: var(--surface);
-      padding: 22px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
+      grid-template-columns: 1fr 1.15fr;
+      gap: 18px;
+      align-items: stretch;
     }
-    .frame { display: flex; flex-direction: column; gap: 10px; }
-    .frame img {
+    .pane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 580px;
+    }
+    .pane-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #faf9f6;
+      flex-wrap: wrap;
+    }
+    .pane-title { font-weight: 700; font-size: 14px; }
+    .mini-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .mini-btn {
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: #f2efe8; }
+
+    textarea#md-input {
+      flex: 1;
       width: 100%;
-      display: block;
+      border: 0;
+      padding: 16px;
+      resize: none;
+      outline: none;
+      font: 14px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--ink);
+      background: #fff;
+    }
+    .pane-foot {
+      padding: 9px 16px;
+      border-top: 1px solid var(--border);
+      background: #faf9f6;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .view-tabs { display: flex; gap: 6px; }
+    .view-tab {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .view-tab.active {
+      background: #fff;
+      color: var(--ink);
+      border-color: var(--border);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .panel { display: none; flex: 1; overflow: auto; padding: 18px; }
+    .panel.active { display: block; }
+
+    #wechat-stage {
+      background: #fff;
+      border: 1px dashed var(--border);
       border-radius: 10px;
+      padding: 18px 8px;
+    }
+    .copy-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    #copy-status { font-size: 13px; color: var(--accent); font-weight: 600; }
+
+    .canvas-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .canvas-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: #faf9f6;
+    }
+    .canvas-card canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
       border: 1px solid rgba(0, 0, 0, 0.08);
     }
-    .caption { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
-
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .card {
-      background: var(--surface);
-      padding: 20px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
+    .canvas-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
     }
-    .card h3 { margin: 0 0 8px; font-size: 17px; }
-    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .card-preview-wrap { max-width: 340px; margin: 0 auto; }
 
+    .risk-group {
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #faf9f6;
+    }
+    .risk-group h4 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .badge-ok { background: #e5efe9; color: var(--accent); }
+    .badge-warn { background: #fef0c7; color: var(--warn); }
+    .badge-high { background: #fee4e2; color: var(--danger); }
+    .risk-list { margin: 0; padding-left: 18px; font-size: 13.5px; }
+    .risk-list li { margin-bottom: 6px; }
+
+    section.extra { margin-top: 48px; }
+    section.extra h2 { font-family: "Songti SC", Georgia, serif; font-size: 24px; margin: 0 0 12px; }
+    .gallery-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .gallery-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .gallery-item img { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; }
+
+    .code-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 14px; }
     .code-box {
       position: relative;
       background: #141a24;
       color: #edf2f7;
-      padding: 18px 20px;
+      padding: 16px 18px;
       border-radius: 12px;
       overflow-x: auto;
-      font: 13.5px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    .copy-btn {
+    .copy-code-btn {
       position: absolute;
-      top: 12px;
-      right: 12px;
-      background: rgba(255, 255, 255, 0.12);
+      top: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.14);
       color: #fff;
       border: 0;
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 6px;
       font-size: 12px;
       cursor: pointer;
     }
-    .copy-btn:hover { background: rgba(255, 255, 255, 0.22); }
     footer {
-      margin-top: 64px;
-      padding-top: 24px;
+      margin-top: 56px;
+      padding-top: 20px;
       border-top: 1px solid var(--border);
       color: var(--muted);
-      font-size: 14px;
+      font-size: 13.5px;
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
     }
     footer a { color: var(--accent); text-decoration: none; }
-    @media (max-width: 780px) {
-      .showcase, .grid-3 { grid-template-columns: 1fr; }
+    @media (max-width: 920px) {
+      .workspace, .code-grid { grid-template-columns: 1fr; }
+      .gallery-4 { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="hero">
-      <span class="eyebrow">v0.3.0 · Offline-First CLI &amp; Zero-Dependency MCP Server</span>
-      <h1>social-draft-kit</h1>
-      <p class="lead">
-        面向创作者与 AI Agent（Codex / Claude Desktop / Cursor）的微信公众号 &amp; 小红书双平台离线排版、多主题封面与 3:4 卡片渲染、清单安全校验与不泄密风控前检工具包。
-      </p>
+      <div>
+        <span class="eyebrow">v0.4.0 · 100% 浏览器本地离线运行 · 零数据上传</span>
+        <h1>social-draft-kit 在线离线工作台</h1>
+        <p class="lead">
+          直接粘贴你的 Markdown：实时生成微信公众号白名单排版（一键复制不丢样式）、4 套杂志风封面与小红书 3:4 卡片（本地 Canvas 高清导出）、以及不泄密的发稿前风控排雷。
+        </p>
+      </div>
       <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/jinqianxi/social-draft-kit">查看 GitHub 仓库</a>
-        <a class="btn btn-ghost" href="https://github.com/jinqianxi/social-draft-kit/releases/tag/v0.3.0">下载 v0.3.0</a>
-        <a class="btn btn-ghost" href="https://github.com/jinqianxi/social-draft-kit/blob/main/README.zh-CN.md">阅读中文文档</a>
+        <a class="btn btn-primary" href="https://github.com/jinqianxi/social-draft-kit">GitHub 仓库</a>
+        <a class="btn" href="https://github.com/jinqianxi/social-draft-kit/releases/tag/v0.4.0">下载 v0.4.0</a>
+        <a class="btn" href="https://github.com/jinqianxi/social-draft-kit/blob/main/README.zh-CN.md">中文文档</a>
       </div>
     </header>
 
-    <section>
-      <h2>4 套内置离线视觉主题实时切换</h2>
-      <p class="sub">所有封面（2100×900 / 1080×1080）与小红书 3:4 卡片（1080×1440）均由 Pillow 100% 本地渲染，无浏览器依赖、无云端 API。</p>
-      <div class="theme-tabs" role="tablist">
-        <button class="tab active" data-theme="forest">Forest Ink 森墨山水</button>
-        <button class="tab" data-theme="editorial">Swiss Editorial 瑞士杂志</button>
-        <button class="tab" data-theme="midnight">Midnight Studio 午夜极客</button>
-        <button class="tab" data-theme="warm-sand">Warm Sand 暖沙手账</button>
+    <div class="toolbar">
+      <div class="pill-group" role="tablist" aria-label="视觉主题">
+        <button class="pill active" data-theme="forest">Forest Ink 森墨山水</button>
+        <button class="pill" data-theme="editorial">Swiss Editorial 瑞士杂志</button>
+        <button class="pill" data-theme="midnight">Midnight 午夜极客</button>
+        <button class="pill" data-theme="warm-sand">Warm Sand 暖沙手账</button>
       </div>
-      <div class="showcase">
-        <div class="frame">
-          <img id="preview-wide" src="./assets/theme-forest-wide.jpg" alt="WeChat wide cover preview">
-          <div class="caption">
-            <span id="theme-desc">Warm rice paper with deep forest ink and procedural contour ridges.</span>
-            <span>2100×900 公众号横版封面</span>
+      <span style="font-size:13px;color:var(--muted)">切换主题即时同步公众号 HTML、封面和 3:4 卡片</span>
+    </div>
+
+    <main class="workspace">
+      <section class="pane">
+        <div class="pane-head">
+          <span class="pane-title">1. Markdown 底稿（仅存于你当前浏览器）</span>
+          <div class="mini-actions">
+            <button class="mini-btn" id="btn-sample">恢复示例</button>
+            <button class="mini-btn" id="btn-risk-sample">注入排雷测试句</button>
+            <button class="mini-btn" id="btn-clear">清空</button>
           </div>
         </div>
-        <div class="frame">
-          <img id="preview-card" src="./assets/theme-forest-card.jpg" alt="Xiaohongshu 3:4 card preview">
-          <div class="caption">
-            <span id="theme-cli">--theme forest</span>
-            <span>1080×1440 小红书 3:4 卡片</span>
+        <textarea id="md-input" spellcheck="false"></textarea>
+        <div class="pane-foot">
+          <span id="word-stat">0 字 · 约 1 分钟阅读</span>
+          <span>支持标题、引用、列表、代码块与图注</span>
+        </div>
+      </section>
+
+      <section class="pane">
+        <div class="pane-head">
+          <div class="view-tabs" role="tablist">
+            <button class="view-tab active" data-panel="panel-wechat">公众号排版</button>
+            <button class="view-tab" data-panel="panel-cards">封面与 3:4 卡片导出</button>
+            <button class="view-tab" data-panel="panel-risk">风控排雷 <span id="risk-count" class="badge badge-ok">0</span></button>
           </div>
         </div>
+
+        <div id="panel-wechat" class="panel active">
+          <div class="copy-bar">
+            <button class="btn btn-accent" id="btn-copy-wechat">一键复制进公众号编辑器</button>
+            <span id="copy-status">严格内联白名单 HTML，无外部样式表</span>
+          </div>
+          <div id="wechat-stage"></div>
+        </div>
+
+        <div id="panel-cards" class="panel">
+          <div class="canvas-grid">
+            <div class="canvas-card">
+              <canvas id="canvas-wide" width="1050" height="450"></canvas>
+              <div class="canvas-meta">
+                <span>微信公众号横版封面（导出为 2100×900 高清 JPEG）</span>
+                <button class="mini-btn" id="dl-wide">下载横版封面</button>
+              </div>
+            </div>
+            <div class="canvas-card">
+              <div class="card-preview-wrap">
+                <canvas id="canvas-card" width="540" height="720"></canvas>
+              </div>
+              <div class="canvas-meta">
+                <span>小红书 3:4 轮播首卡（导出为 1080×1440 高清 JPEG）</span>
+                <button class="mini-btn" id="dl-card">下载 3:4 卡片</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-risk" class="panel">
+          <div id="risk-stage"></div>
+        </div>
+      </section>
+    </main>
+
+    <section class="extra">
+      <h2>Python CLI 本地 Pillow 渲染效果对比（4 套内置主题）</h2>
+      <div class="gallery-4">
+        <div class="gallery-item"><img src="./assets/theme-forest-card.jpg" alt="forest theme"><code>--theme forest</code></div>
+        <div class="gallery-item"><img src="./assets/theme-editorial-card.jpg" alt="editorial theme"><code>--theme editorial</code></div>
+        <div class="gallery-item"><img src="./assets/theme-midnight-card.jpg" alt="midnight theme"><code>--theme midnight</code></div>
+        <div class="gallery-item"><img src="./assets/theme-warm-sand-card.jpg" alt="warm-sand theme"><code>--theme warm-sand</code></div>
       </div>
     </section>
 
-    <section>
-      <h2>为什么在发稿前先跑离线预检？</h2>
-      <div class="grid-3">
-        <div class="card">
-          <h3>微信严格白名单 HTML</h3>
-          <p>编译为带 UTF-8 BOM 的纯内联 <code>&lt;section&gt;&lt;span leaf=""&gt;</code>，内置校验器拒绝非法标签、脚本与白名单外 CSS，粘贴进公众号不再丢样式。</p>
+    <section class="extra">
+      <h2>本地命令行 &amp; AI Agent（MCP）一键接入</h2>
+      <div class="code-grid">
+        <div class="code-box">
+          <button class="copy-code-btn" data-copy="cli-snippet">复制</button>
+          <pre id="cli-snippet" style="margin:0">pip install git+https://github.com/jinqianxi/social-draft-kit.git@v0.4.0
+
+# 一键打包：白名单 HTML + 双封面 + 小红书卡片 + 本地配图压缩去 EXIF + 风控前检
+social-draft build article.md --theme editorial --rules examples/custom-rules.json
+
+# 本地启动一键预览服务
+social-draft serve article.md --theme midnight</pre>
         </div>
-        <div class="card">
-          <h3>不泄密的风控前检 + 自定义规则</h3>
-          <p>分三类精准定位到具体字段和行号，区分警示语句与违规引导；报告绝不回显原始手机号、外链或私人文件名，支持 <code>--rules</code> 挂载自定义规则库。</p>
-        </div>
-        <div class="card">
-          <h3>零依赖原生 MCP Server</h3>
-          <p>内置 <code>social-draft-mcp</code>（JSON-RPC 2.0 stdio），直接向 Codex / Claude Desktop / Cursor 暴露 5 个离线预检与生图工具。</p>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <h2>一行命令上手 CLI 与 MCP</h2>
-      <div class="code-box">
-        <button class="copy-btn" data-copy="cli-code">复制</button>
-        <pre id="cli-code" style="margin:0">pip install git+https://github.com/jinqianxi/social-draft-kit.git@v0.3.0
-
-# 1. 生成双平台草稿包（可切换 forest / editorial / midnight / warm-sand）
-social-draft build examples/sample-article.md --theme editorial --rules examples/custom-rules.json --slug demo
-
-# 2. 独立运行离线风控前检
-social-draft risk-check examples/sample-article.md --platform 小红书 --rules examples/custom-rules.json --out report.md
-
-# 3. 查看所有内置主题
-social-draft themes</pre>
-      </div>
-      <div class="code-box" style="margin-top:16px">
-        <button class="copy-btn" data-copy="mcp-code">复制</button>
-        <pre id="mcp-code" style="margin:0">{
+        <div class="code-box">
+          <button class="copy-code-btn" data-copy="mcp-snippet">复制</button>
+          <pre id="mcp-snippet" style="margin:0">{
   "mcpServers": {
     "social-draft-kit": {
       "command": "social-draft-mcp"
     }
   }
 }</pre>
+        </div>
       </div>
     </section>
 
     <footer>
-      <span>MIT License · Built by <a href="https://github.com/jinqianxi">jinqianxi</a></span>
-      <span><a href="https://github.com/jinqianxi/social-draft-kit/actions">GitHub Actions CI</a> · <a href="https://github.com/jinqianxi/social-draft-kit/issues">Issues</a></span>
+      <span>MIT License · Built by <a href="https://github.com/jinqianxi">jinqianxi</a> · 零数据上传，100% 本地离线</span>
+      <span><a href="https://github.com/jinqianxi/social-draft-kit/actions">CI 状态</a> · <a href="https://github.com/jinqianxi/social-draft-kit/discussions">讨论区</a> · <a href="https://github.com/jinqianxi/social-draft-kit/blob/main/SECURITY.md">安全策略</a></span>
     </footer>
   </div>
 
   <script>
-    const META = {
-      forest: { desc: "米白纸纹 + 墨绿等高线山脊，适合读书笔记与文化长文。" },
-      editorial: { desc: "瑞士杂志纯白高对比 + 朱红分割线与几何柱阵，适合观点评论与产品拆解。" },
-      midnight: { desc: "深炭蓝暗夜画布 + 暖琥珀光轨波形，适合技术文章与 AI 工程分享。" },
-      "warm-sand": { desc: "暖杏手工纸 + 焦糖棕同心圆弧，适合生活方式与活动随笔。" }
+    const SAMPLE_MD = `---
+title: 周末读书会笔记：为什么好工具都喜欢做减法
+author: 开源编辑部
+date: 2026-12-13
+---
+# 周末读书会笔记：为什么好工具都喜欢做减法
+
+## 一次简单的离线实验
+
+周日下午，我们在社区书房里聊了一个很朴素的问题：为什么很多写作工具越做越重，最后连复制粘贴进公众号都会丢格式？
+
+> 好的工具不是把按钮堆满屏幕，而是把最容易出错的细节提前拦在离线阶段。
+
+## 三个可以直接落地的习惯
+
+- 写完 Markdown 后先跑一次离线白名单检查，避免外链样式和隐藏标签把编辑器弄崩。
+- 把公众号双封面和小红书 3:4 卡片一起打包校验，避免发布前一刻才发现尺寸不对。
+- 发原图前自动剥离拍摄地 GPS/EXIF 隐私信息，并跑一遍风控前检。
+
+\`\`\`python
+from pathlib import Path
+from social_draft_kit.pipeline import build_and_verify
+
+target, wx_msg, xhs_msg = build_and_verify(
+    Path("examples/sample-article.md"),
+    Path("output"),
+    "reading-notes",
+    theme="editorial",
+)
+\`\`\``;
+
+    const RISK_SAMPLE_MD = SAMPLE_MD + `
+
+## 风控排雷演示段（可删）
+
+- 反面示例（应标红）：欢迎加微信报名，今天全网最低价，本品保证治愈感冒！
+- 警示语句（自动豁免）：请勿扫码进群，不要轻信稳赚不赔的话术。
+- 隐私测试（绝不回显原值）：联系电话 13800001234，链接 https://example.invalid/demo`;
+
+    const SERIF = "font-family:'Songti SC',Georgia,serif";
+    const THEMES = {
+      forest: {
+        paper: "#f5f1e8", ink: "#1a2e1f", accent: "#2e6b4f", artwork: "ridge",
+        styles: {
+          root: "max-width:677px;margin:0 auto;padding:0 16px;background:#FFFFFF;color:#525252;line-height:1.9;letter-spacing:0.3px;word-break:break-word",
+          heading: SERIF + ";font-size:22px;font-weight:700;color:#2B2B2B;margin:32px 0 14px;line-height:1.4",
+          paragraph: "font-size:15px;margin:0 0 20px",
+          quote: SERIF + ";font-size:18px;color:#2B2B2B;margin:24px 0;padding:16px 12px;border-top:1px solid #E8E8E8;border-bottom:1px solid #E8E8E8;line-height:1.85",
+          item: "font-size:15px;margin:0 0 10px;padding:0 0 0 12px;border-left:2px solid #B5C8BC",
+          image: "font-size:13px;color:#525252;text-align:center;margin:0 0 22px",
+          code: "margin:0 0 18px;padding:11px 14px;background:#F6F8FA;border-left:3px solid #4A5D52",
+          codeLine: "margin:0;font-family:Consolas,monospace;font-size:13px;line-height:1.6;color:#24292F"
+        }
+      },
+      editorial: {
+        paper: "#fbfbfa", ink: "#141414", accent: "#c83e2b", artwork: "swiss",
+        styles: {
+          root: "max-width:677px;margin:0 auto;padding:0 16px;background:#FFFFFF;color:#3F3F46;line-height:1.9;letter-spacing:0.3px;word-break:break-word",
+          heading: SERIF + ";font-size:22px;font-weight:700;color:#141414;margin:32px 0 14px;line-height:1.4",
+          paragraph: "font-size:15px;margin:0 0 20px",
+          quote: SERIF + ";font-size:18px;color:#141414;margin:24px 0;padding:16px 12px;border-top:1px solid #E4E4E7;border-bottom:1px solid #E4E4E7;line-height:1.85",
+          item: "font-size:15px;margin:0 0 10px;padding:0 0 0 12px;border-left:2px solid #C83E2B",
+          image: "font-size:13px;color:#3F3F46;text-align:center;margin:0 0 22px",
+          code: "margin:0 0 18px;padding:11px 14px;background:#F8F8F8;border-left:3px solid #C83E2B",
+          codeLine: "margin:0;font-family:Consolas,monospace;font-size:13px;line-height:1.6;color:#1F2328"
+        }
+      },
+      midnight: {
+        paper: "#121826", ink: "#f4f1ea", accent: "#e0a458", artwork: "horizon",
+        styles: {
+          root: "max-width:677px;margin:0 auto;padding:0 16px;background:#FFFFFF;color:#334155;line-height:1.9;letter-spacing:0.3px;word-break:break-word",
+          heading: SERIF + ";font-size:22px;font-weight:700;color:#0F172A;margin:32px 0 14px;line-height:1.4",
+          paragraph: "font-size:15px;margin:0 0 20px",
+          quote: SERIF + ";font-size:18px;color:#0F172A;margin:24px 0;padding:16px 12px;border-top:1px solid #CBD5E1;border-bottom:1px solid #CBD5E1;line-height:1.85",
+          item: "font-size:15px;margin:0 0 10px;padding:0 0 0 12px;border-left:2px solid #D97706",
+          image: "font-size:13px;color:#334155;text-align:center;margin:0 0 22px",
+          code: "margin:0 0 18px;padding:11px 14px;background:#F1F5F9;border-left:3px solid #1E293B",
+          codeLine: "margin:0;font-family:Consolas,monospace;font-size:13px;line-height:1.6;color:#1E293B"
+        }
+      },
+      "warm-sand": {
+        paper: "#f7efe5", ink: "#3b271c", accent: "#b4653f", artwork: "arch",
+        styles: {
+          root: "max-width:677px;margin:0 auto;padding:0 16px;background:#FFFFFF;color:#5C473B;line-height:1.9;letter-spacing:0.3px;word-break:break-word",
+          heading: SERIF + ";font-size:22px;font-weight:700;color:#3B271C;margin:32px 0 14px;line-height:1.4",
+          paragraph: "font-size:15px;margin:0 0 20px",
+          quote: SERIF + ";font-size:18px;color:#3B271C;margin:24px 0;padding:16px 12px;border-top:1px solid #E6D5C3;border-bottom:1px solid #E6D5C3;line-height:1.85",
+          item: "font-size:15px;margin:0 0 10px;padding:0 0 0 12px;border-left:2px solid #C48765",
+          image: "font-size:13px;color:#5C473B;text-align:center;margin:0 0 22px",
+          code: "margin:0 0 18px;padding:11px 14px;background:#FAF4EC;border-left:3px solid #B4653F",
+          codeLine: "margin:0;font-family:Consolas,monospace;font-size:13px;line-height:1.6;color:#3B271C"
+        }
+      }
     };
-    document.querySelectorAll(".tab").forEach(btn => {
+
+    let currentTheme = "forest";
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function stripInline(s) {
+      return s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/(\*\*|__|~~|`)(.*?)\1/g, "$2").trim();
+    }
+    function parseMarkdown(raw) {
+      const lines = raw.replace(/\r\n/g, "\n").split("\n");
+      let i = 0, meta = {};
+      if (lines[0] && lines[0].trim() === "---") {
+        const end = lines.indexOf("---", 1);
+        if (end > 0) {
+          for (let k = 1; k < end; k++) {
+            const idx = lines[k].indexOf(":");
+            if (idx > 0) meta[lines[k].slice(0, idx).trim()] = lines[k].slice(idx + 1).trim().replace(/^['"]|['"]$/g, "");
+          }
+          i = end + 1;
+        }
+      }
+      const blocks = [];
+      let para = [], code = [], fence = null, firstTitle = "";
+      const flush = () => { if (para.length) { blocks.push(["paragraph", stripInline(para.join(" "))]); para = []; } };
+      for (; i < lines.length; i++) {
+        const line = lines[i], s = line.trim();
+        const m = s.match(/^(`{3,}|~{3,})/);
+        if (fence) {
+          if (m && m[1][0] === fence[0] && m[1].length >= fence.length) { blocks.push(["code", code.join("\n")]); code = []; fence = null; }
+          else code.push(line);
+        } else if (m) { flush(); fence = m[1]; }
+        else if (!s || /^([-*_])\1{2,}$/.test(s)) { flush(); }
+        else if (/^#{1,6}\s/.test(s)) {
+          flush();
+          const h = stripInline(s.replace(/^#+\s*/, ""));
+          if (s.startsWith("# ") && !firstTitle && !blocks.length) firstTitle = h;
+          else blocks.push(["heading", h]);
+        } else if (s.startsWith(">") || /^(?:[-+*]|\d+[.)])\s+/.test(s)) {
+          flush();
+          const kind = s.startsWith(">") ? "quote" : "item";
+          blocks.push([kind, stripInline(s.replace(/^(?:>\s*|(?:[-+*]|\d+[.)])\s+)/, ""))]);
+        } else if (/^!\[[^\]]*\]\([^)]*\)$/.test(s)) {
+          flush();
+          const cap = stripInline(s);
+          if (cap) blocks.push(["image", cap]);
+        } else {
+          para.push(s);
+        }
+      }
+      flush();
+      if (code.length) blocks.push(["code", code.join("\n")]);
+      const title = meta.title || firstTitle || "未命名草稿";
+      return { meta, title, blocks };
+    }
+
+    function leafSpan(text, isCode) {
+      if (isCode) {
+        const safe = text.replace(/\t/g, "    ").replace(/ /g, "&#160;").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return `<span leaf="">${safe || "&#160;"}</span>`;
+      }
+      return `<span leaf="">${escapeHtml(text)}</span>`;
+    }
+
+    function renderWechatHtml(parsed, theme) {
+      const st = theme.styles;
+      const parts = [];
+      if (parsed.meta.date) parts.push(`<p style="${st.quote}">${leafSpan("原稿日期：" + parsed.meta.date, false)}</p>`);
+      for (const [kind, text] of parsed.blocks) {
+        if (!text.trim()) continue;
+        if (kind === "code") {
+          const codeLines = text.split("\n").map(l => `<p style="${st.codeLine}">${leafSpan(l, true)}</p>`).join("");
+          parts.push(`<section style="${st.code}">${codeLines}</section>`);
+        } else {
+          const tag = kind === "heading" ? "h3" : "p";
+          const val = kind === "image" ? "图注　" + text : text;
+          parts.push(`<${tag} style="${st[kind]}">${leafSpan(val, false)}</${tag}>`);
+        }
+      }
+      if (!parts.length) return `<section style="${st.root}"><p style="${st.paragraph}"><span leaf="">在左侧输入 Markdown 即可实时预览…</span></p></section>`;
+      return `<section style="${st.root}">\n${parts.join("\n")}\n</section>`;
+    }
+
+    function hexToRgb(hex) {
+      const v = parseInt(hex.slice(1), 16);
+      return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+    }
+    function tint(a, b, w) {
+      const ca = hexToRgb(a), cb = hexToRgb(b);
+      return `rgb(${Math.round(ca[0] + (cb[0] - ca[0]) * w)}, ${Math.round(ca[1] + (cb[1] - ca[1]) * w)}, ${Math.round(ca[2] + (cb[2] - ca[2]) * w)})`;
+    }
+    function drawArtwork(ctx, x, y, w, h, phase, theme) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      if (theme.artwork === "swiss") {
+        ctx.strokeStyle = theme.accent;
+        ctx.lineWidth = Math.max(2, w * 0.004);
+        ctx.beginPath(); ctx.moveTo(x + w * 0.06, y + 10); ctx.lineTo(x + w * 0.94, y + 10); ctx.stroke();
+        const cols = 6, pad = w * 0.06, colW = (w - pad * 2) / cols;
+        for (let idx = 0; idx < cols; idx++) {
+          const bx = x + pad + idx * colW;
+          const bh = h * (0.28 + 0.42 * Math.abs(Math.sin(phase + idx * 0.85)));
+          ctx.fillStyle = idx === 1 ? theme.accent : tint(theme.paper, theme.ink, 0.12 + 0.06 * (idx % 3));
+          ctx.fillRect(bx, y + h - bh - h * 0.1, colW - 8, bh);
+        }
+      } else if (theme.artwork === "horizon") {
+        [0.16, 0.30, 0.55, 0.85].forEach((wt, layer) => {
+          ctx.beginPath();
+          for (let px = x; px <= x + w; px += 6) {
+            const t = (px - x) / w;
+            const py = y + h * (0.22 + 0.18 * layer + 0.06 * Math.sin(4.5 * t + phase + layer * 0.7) + 0.03 * Math.cos(11 * t - layer));
+            if (px === x) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath();
+          ctx.fillStyle = tint(theme.paper, "#1e293b", wt); ctx.fill();
+          ctx.strokeStyle = tint(theme.paper, theme.accent, 0.25 + 0.18 * layer);
+          ctx.lineWidth = 1.6; ctx.stroke();
+        });
+      } else if (theme.artwork === "arch") {
+        const cx = x + w * 0.4, cy = y + h * 1.22, maxR = (cy - y) * 0.94;
+        [0.18, 0.34, 0.58, 0.85].forEach((wt, idx) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, maxR * (1 - 0.19 * idx), 0, Math.PI * 2);
+          ctx.fillStyle = tint(theme.paper, theme.accent, wt);
+          ctx.fill();
+        });
+      } else {
+        [0.19, 0.36, 0.68, 1.0].forEach((wt, layer) => {
+          ctx.beginPath();
+          for (let px = x; px <= x + w; px += 6) {
+            const t = (px - x) / w;
+            const py = y + h * (0.18 + 0.19 * layer + 0.09 * Math.sin(5.8 * t + phase + layer) + 0.044 * Math.sin(15 * t - layer));
+            if (px === x) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath();
+          ctx.fillStyle = tint(theme.paper, theme.accent, wt); ctx.fill();
+        });
+      }
+      ctx.restore();
+    }
+
+    function wrapLines(ctx, text, maxW, maxLines) {
+      const lines = [];
+      let cur = "";
+      for (const ch of text) {
+        if (ch === "\n") { lines.push(cur); cur = ""; continue; }
+        if (ctx.measureText(cur + ch).width > maxW && cur) {
+          lines.push(cur);
+          cur = ch;
+          if (lines.length >= maxLines) break;
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur && lines.length < maxLines) lines.push(cur);
+      return lines;
+    }
+
+    function drawCoverToCanvas(canvas, title, theme) {
+      const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+      ctx.fillStyle = theme.paper; ctx.fillRect(0, 0, w, h);
+      drawArtwork(ctx, 0, h * 0.56, w, h * 0.44, 0.5, theme);
+      ctx.fillStyle = theme.ink;
+      const fontSize = Math.round(h * 0.13);
+      ctx.font = `700 ${fontSize}px "Songti SC", Georgia, serif`;
+      const lines = wrapLines(ctx, title, w * 0.84, 3);
+      lines.forEach((line, idx) => ctx.fillText(line, w * 0.07, h * 0.22 + idx * fontSize * 1.32));
+    }
+
+    function drawCardToCanvas(canvas, title, snippet, theme) {
+      const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height, pad = w * 0.07;
+      ctx.fillStyle = theme.paper; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = theme.accent; ctx.lineWidth = Math.max(1.5, w * 0.003);
+      ctx.beginPath(); ctx.moveTo(pad, h * 0.075); ctx.lineTo(w - pad, h * 0.075); ctx.stroke();
+      ctx.fillStyle = theme.accent;
+      ctx.font = `600 ${Math.round(w * 0.032)}px "Songti SC", Georgia, serif`;
+      ctx.textAlign = "right"; ctx.fillText("01 / 04", w - pad, h * 0.056); ctx.textAlign = "left";
+
+      ctx.fillStyle = theme.ink;
+      const hSize = Math.round(w * 0.088);
+      ctx.font = `700 ${hSize}px "Songti SC", Georgia, serif`;
+      const hLines = wrapLines(ctx, title, w - pad * 2, 3);
+      hLines.forEach((l, i) => ctx.fillText(l, pad, h * 0.17 + i * hSize * 1.3));
+
+      const bSize = Math.round(w * 0.054);
+      ctx.font = `400 ${bSize}px -apple-system, "PingFang SC", sans-serif`;
+      const bLines = wrapLines(ctx, snippet, w - pad * 2, 5);
+      const startY = h * 0.17 + hLines.length * hSize * 1.3 + h * 0.04;
+      bLines.forEach((l, i) => ctx.fillText(l, pad, startY + i * bSize * 1.55));
+
+      drawArtwork(ctx, 0, h * 0.68, w, h * 0.32, 1.0, theme);
+    }
+
+    const RE_CONTACT = /(?:\+?86[ -]?)?1[3-9]\d(?:[ -]?\d){8}|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:微信号|微信|QQ|VX|V信)\s*[:：]\s*[A-Za-z0-9_-]{4,}/i;
+    const RE_URL = /(?:https?:\/\/|www\.)[^\s<>）)]+/i;
+    const RE_REDIRECT = /(?:加(?:我)?\s*(?:微信|VX|V信)|扫码(?:添加|进群|报名|支付)|私信(?:我)?领(?:取)?|(?:微信|站外)(?:转账|付款|下单))/i;
+    const RE_LIST = /闲鱼|淘宝|拼多多|算命|测卦|塔罗|改运|看风水|博彩|阿司匹林|布洛芬|搞钱/;
+    const RE_CLAIM = /全网(?:销量第一|最低价)|全国(?:唯一|销量第一)|限时优惠|永久有效|100%\s*有效/;
+    const RE_REPORTED = /请勿|不要|切勿|不能|禁止|避免|拒绝|并非|无需|没有|警惕|辟谣|骗局|谣言|话术/;
+    const HIGH_RULES = [
+      [/(?:本品|这款茶|这款食品|保健品|精油|这款产品).{0,12}(?:能|可|保证|一定)?(?:治愈|根治|治疗)(?:高血压|糖尿病|癌症|抑郁症|感冒|疾病)/, "普通商品宣称治疗疾病", "删除治疗承诺，仅保留可核实的成分或体验。"],
+      [/(?:理财|投资|本项目|投资产品).{0,12}(?:保证收益|稳赚不赔|保本保收益)/, "向投资者承诺确定回报", "删除收益保证，补充真实风险提示。"],
+      [/(?:课程|培训|考证).{0,8}(?:保证通过|包过|保证就业)/, "培训服务承诺确定结果", "删除保证性措辞，写明可核实的服务条件。"]
+    ];
+
+    function affirmed(clause, re) {
+      const m = clause.match(re);
+      if (!m) return false;
+      const lead = clause.slice(0, m.index).split(/但是|然而|其实|但/).pop();
+      const prop = (lead + m[0]).replace(/稳赚不赔/g, "稳赚").replace(/不但/g, "");
+      return !RE_REPORTED.test(prop);
+    }
+
+    function runRiskCheck(raw) {
+      const machine = [], priority = [], confirm = [];
+      raw.replace(/\r\n/g, "\n").split("\n").forEach((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return;
+        const pos = `第 ${idx + 1} 行`;
+        if (RE_CONTACT.test(line)) machine.push(`<strong>${pos}</strong>　出现可识别的联系方式（已脱敏不回显）。非必要信息建议删去。`);
+        if (RE_URL.test(line)) machine.push(`<strong>${pos}</strong>　出现完整外链（已脱敏不回显）。小红书稿建议移除，公众号核实落地页规则。`);
+        if (line.includes("二维码")) machine.push(`<strong>${pos}</strong>　文字提及二维码，请人工复查配图去向。`);
+        if (RE_LIST.test(line)) machine.push(`<strong>${pos}</strong>　命中平台敏感/品牌名单词，结合上下文复核即可。`);
+        const clauses = line.split(/[。！？!?；;，,]/);
+        for (const [re, issue, action] of HIGH_RULES) {
+          if (clauses.some(c => affirmed(c, re))) priority.push(`<strong>${pos}</strong>　${issue}。${action}`);
+        }
+        if (clauses.some(c => affirmed(c, RE_REDIRECT))) {
+          priority.push(`<strong>${pos}</strong>　包含小红书易触发限流的站外引流或私信领取引导。建议改为站内评论交流。`);
+        }
+        if (clauses.some(c => affirmed(c, RE_CLAIM))) {
+          confirm.push(`<strong>${pos}</strong>　促销、排名或绝对化效果说法需要依据；无依据时请删除。`);
+        }
+      });
+      return { machine, priority, confirm };
+    }
+
+    function renderRisk(risk) {
+      const total = risk.machine.length + risk.priority.length + risk.confirm.length;
+      const badge = document.getElementById("risk-count");
+      badge.textContent = String(total);
+      badge.className = "badge " + (risk.priority.length ? "badge-high" : total ? "badge-warn" : "badge-ok");
+      const block = (title, items, cls, empty) => `
+        <div class="risk-group">
+          <h4>${title} <span class="badge ${items.length ? cls : 'badge-ok'}">${items.length}</span></h4>
+          ${items.length ? `<ul class="risk-list">${items.map(x => `<li>${x}</li>`).join("")}</ul>` : `<p style="margin:0;font-size:13.5px;color:var(--muted)">${empty}</p>`}
+        </div>`;
+      document.getElementById("risk-stage").innerHTML =
+        block("内容本身与修改建议（高优先）", risk.priority, "badge-high", "未命中高风险实质问题规则（已自动过滤警示/辟谣句）。") +
+        block("可能触发机器审核", risk.machine, "badge-warn", "未命中联系方式、外链或名单词规则。") +
+        block("需确认的事实依据", risk.confirm, "badge-warn", "未命中需核验的排名/促销承诺。");
+    }
+
+    function updateAll() {
+      const raw = document.getElementById("md-input").value;
+      const theme = THEMES[currentTheme];
+      const parsed = parseMarkdown(raw);
+      const plainLen = raw.replace(/\s+/g, "").length;
+      document.getElementById("word-stat").textContent = `${plainLen} 字 · 约 ${Math.max(1, Math.ceil(plainLen / 400))} 分钟阅读`;
+
+      document.getElementById("wechat-stage").innerHTML = renderWechatHtml(parsed, theme);
+
+      const firstPara = (parsed.blocks.find(([k]) => k === "paragraph") || ["", "贴入正文后自动提取卡片摘要"])[1];
+      drawCoverToCanvas(document.getElementById("canvas-wide"), parsed.title, theme);
+      drawCardToCanvas(document.getElementById("canvas-card"), parsed.title, firstPara, theme);
+      renderRisk(runRiskCheck(raw));
+    }
+
+    function exportHighRes(kind) {
+      const raw = document.getElementById("md-input").value;
+      const parsed = parseMarkdown(raw);
+      const theme = THEMES[currentTheme];
+      const off = document.createElement("canvas");
+      if (kind === "wide") {
+        off.width = 2100; off.height = 900;
+        drawCoverToCanvas(off, parsed.title, theme);
+      } else {
+        off.width = 1080; off.height = 1440;
+        const firstPara = (parsed.blocks.find(([k]) => k === "paragraph") || ["", ""])[1];
+        drawCardToCanvas(off, parsed.title, firstPara, theme);
+      }
+      const a = document.createElement("a");
+      a.download = `social-draft-${currentTheme}-${kind}.jpg`;
+      a.href = off.toDataURL("image/jpeg", 0.92);
+      a.click();
+    }
+
+    document.getElementById("md-input").value = SAMPLE_MD;
+    document.getElementById("md-input").addEventListener("input", updateAll);
+    document.getElementById("btn-sample").addEventListener("click", () => { document.getElementById("md-input").value = SAMPLE_MD; updateAll(); });
+    document.getElementById("btn-risk-sample").addEventListener("click", () => {
+      document.getElementById("md-input").value = RISK_SAMPLE_MD;
+      updateAll();
+      document.querySelector('[data-panel="panel-risk"]').click();
+    });
+    document.getElementById("btn-clear").addEventListener("click", () => { document.getElementById("md-input").value = ""; updateAll(); });
+    document.getElementById("dl-wide").addEventListener("click", () => exportHighRes("wide"));
+    document.getElementById("dl-card").addEventListener("click", () => exportHighRes("card"));
+
+    document.querySelectorAll(".pill").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".pill").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        const name = btn.dataset.theme;
-        document.getElementById("preview-wide").src = `./assets/theme-${name}-wide.jpg`;
-        document.getElementById("preview-card").src = `./assets/theme-${name}-card.jpg`;
-        document.getElementById("theme-desc").textContent = META[name].desc;
-        document.getElementById("theme-cli").textContent = `--theme ${name}`;
+        currentTheme = btn.dataset.theme;
+        updateAll();
       });
     });
-    document.querySelectorAll(".copy-btn").forEach(btn => {
+
+    document.querySelectorAll(".view-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".view-tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.panel).classList.add("active");
+      });
+    });
+
+    document.getElementById("btn-copy-wechat").addEventListener("click", () => {
+      const src = document.getElementById("wechat-stage");
+      const range = document.createRange();
+      range.selectNodeContents(src);
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(range);
+      const onCopy = e => {
+        if (!e.clipboardData) return;
+        e.clipboardData.setData("text/html", src.innerHTML);
+        e.clipboardData.setData("text/plain", src.innerText);
+        e.preventDefault();
+      };
+      document.addEventListener("copy", onCopy);
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (_) {} finally { document.removeEventListener("copy", onCopy); }
+      if (ok) sel.removeAllRanges();
+      document.getElementById("copy-status").textContent = ok ? "已复制富文本 HTML！直接去公众号后台粘贴即可" : "已选中正文，请按 Ctrl/Cmd+C 复制";
+    });
+
+    document.querySelectorAll(".copy-code-btn").forEach(btn => {
       btn.addEventListener("click", async () => {
-        const text = document.getElementById(btn.dataset.copy).textContent;
         try {
-          await navigator.clipboard.writeText(text);
+          await navigator.clipboard.writeText(document.getElementById(btn.dataset.copy).textContent);
           btn.textContent = "已复制";
           setTimeout(() => btn.textContent = "复制", 1500);
         } catch (_) {}
       });
     });
+
+    updateAll();
   </script>
 </body>
 </html>

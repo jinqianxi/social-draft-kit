@@ -36,4 +36,15 @@ def check_wechat_manifest(manifest: Path) -> str:
             if cover.size != size or cover.format != 'JPEG':
                 raise ValueError(f'{field} must be a {size[0]}x{size[1]} JPEG image.')
             cover.verify()
+    assets = data.get('assets', [])
+    if assets:
+        if not isinstance(assets, list):
+            raise ValueError('WeChat manifest "assets" must be a list.')
+        for item in assets:
+            if not isinstance(item, dict) or not isinstance(item.get('output'), str):
+                raise ValueError('Each WeChat asset entry must contain an "output" relative path.')
+            with Image.open(resolve_asset(root, item['output'])) as img:
+                if img.format not in {'JPEG', 'PNG', 'WEBP'}:
+                    raise ValueError(f'Unsupported WeChat asset format: {img.format}')
+                img.verify()
     return 'WeChat offline preflight passed (save_draft).'
